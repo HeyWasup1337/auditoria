@@ -1,0 +1,239 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Урок — Аудитория</title>
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/css/style.css">
+  <script src="/socket.io/socket.io.js"></script>
+  <script type="module" src="/js/room.js"></script>
+</head>
+<body class="room-page">
+
+  <!-- Загрузка -->
+  <div id="view-loading" class="view view-center">
+    <div class="spinner"></div>
+  </div>
+
+  <!-- Урок не найден -->
+  <div id="view-notfound" class="view view-center hidden">
+    <div class="msg-card">
+      <div class="msg-card-ic" data-icon="alert"></div>
+      <h1>Урок не найден</h1>
+      <p>Проверьте ссылку или попросите преподавателя прислать её ещё раз.</p>
+      <a class="btn btn-primary" href="/">На главную</a>
+    </div>
+  </div>
+
+  <!-- Лобби: проверка камеры и микрофона -->
+  <main id="view-lobby" class="view lobby hidden">
+    <header class="lobby-header">
+      <a class="brand" href="/"><span data-logo></span><span>Аудитория</span></a>
+    </header>
+    <div class="lobby-body">
+      <section class="preview-col">
+        <div class="preview video-off" id="preview-wrap">
+          <video id="preview" autoplay playsinline muted></video>
+          <div class="preview-off">
+            <div class="avatar-xl" id="preview-avatar">?</div>
+            <p>Камера выключена</p>
+          </div>
+          <div class="preview-controls">
+            <button class="round-btn" id="lb-mic" title="Микрофон"></button>
+            <button class="round-btn" id="lb-cam" title="Камера"></button>
+          </div>
+          <div class="mic-meter" title="Уровень микрофона"><span id="mic-level"></span></div>
+        </div>
+        <div class="media-warning hidden" id="media-warning"></div>
+        <div class="device-row">
+          <label class="device"><span data-icon="mic"></span><select id="sel-mic"></select></label>
+          <label class="device"><span data-icon="cam"></span><select id="sel-cam"></select></label>
+          <label class="device" id="out-wrap"><span data-icon="speaker"></span><select id="sel-out"></select></label>
+        </div>
+      </section>
+
+      <section class="join-col">
+        <p class="eyebrow">Готовы присоединиться?</p>
+        <h1 id="lobby-title">Урок</h1>
+        <p class="lobby-people" id="lobby-people"></p>
+        <label class="field">
+          <span>Ваше имя</span>
+          <input id="name" maxlength="40" placeholder="Имя и фамилия" autocomplete="name">
+        </label>
+        <button id="join-btn" class="btn btn-primary btn-lg btn-block">Войти в урок</button>
+        <p class="host-hint hidden" id="host-hint"><span data-icon="cap"></span>Вы входите как преподаватель</p>
+        <div class="code-line">
+          <span>Код урока</span><b id="lobby-code"></b>
+          <button class="btn btn-soft btn-sm" id="lobby-copy"><span data-icon="link"></span>Скопировать ссылку</button>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <!-- Урок -->
+  <div id="view-room" class="view room hidden">
+    <header class="room-top">
+      <div class="room-heading">
+        <span data-logo></span>
+        <div>
+          <h2 id="room-title">Урок</h2>
+          <span class="room-sub"><span class="rec-dot"></span><span id="room-timer">00:00</span><span class="sep">·</span><span id="room-code"></span></span>
+        </div>
+      </div>
+      <div class="room-top-actions">
+        <span class="rec-pill hidden" id="rec-pill" title="Урок записывается"><i></i>Запись<b id="rec-time">00:00</b></span>
+        <button class="btn btn-dark" id="invite-btn"><span data-icon="link"></span><span class="hide-sm">Пригласить</span></button>
+      </div>
+    </header>
+
+    <div class="room-body">
+      <div class="breakout-bar hidden" id="breakout-bar"></div>
+      <div class="poll-card hidden" id="poll-card"></div>
+      <section class="stage" id="stage">
+        <div class="main" id="main"></div>
+        <div class="board hidden" id="board"></div>
+        <div class="grid" id="grid">
+          <div class="tile invite-tile hidden" id="empty-invite">
+            <div class="invite-inner">
+              <h3>Вы пока здесь один</h3>
+              <p>Отправьте ссылку участникам, чтобы они присоединились к уроку.</p>
+              <button class="btn btn-primary btn-sm" id="empty-copy"><span data-icon="copy"></span>Скопировать ссылку</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <aside class="panel hidden" id="panel">
+        <div class="panel-head">
+          <div class="panel-tabs">
+            <button data-tab="chat">Чат</button>
+            <button data-tab="people">Участники <span class="count" id="people-count">1</span></button>
+          </div>
+          <button class="icon-btn" id="panel-close" title="Закрыть"></button>
+        </div>
+        <div class="panel-pane" data-pane="chat">
+          <div class="chat-list" id="chat-list"></div>
+          <div class="chat-empty" id="chat-empty">
+            <div data-icon="chat"></div>
+            <p>Сообщения увидят все участники урока</p>
+          </div>
+          <form class="chat-form" id="chat-form">
+            <textarea id="chat-input" rows="1" maxlength="2000" placeholder="Написать всем…"></textarea>
+            <button class="send-btn" type="submit" title="Отправить"></button>
+          </form>
+        </div>
+        <div class="panel-pane hidden" data-pane="people">
+          <div class="host-actions hidden" id="host-actions"></div>
+          <ul class="people" id="people-list"></ul>
+        </div>
+      </aside>
+    </div>
+
+    <footer class="controls">
+      <div class="controls-side"><span class="clock" id="clock"></span></div>
+      <div class="controls-center">
+        <button class="ctrl" id="c-mic" title="Микрофон (M)"><span class="ctrl-ic"></span><span class="ctrl-label">Микрофон</span></button>
+        <button class="ctrl" id="c-cam" title="Камера (V)"><span class="ctrl-ic"></span><span class="ctrl-label">Камера</span></button>
+        <button class="ctrl" id="c-screen" title="Показать экран"><span class="ctrl-ic"></span><span class="ctrl-label">Экран</span></button>
+        <button class="ctrl" id="c-board" title="Интерактивная доска (B)"><span class="ctrl-ic"></span><span class="ctrl-label">Доска</span></button>
+        <button class="ctrl hidden" id="c-poll" title="Опрос или тест"><span class="ctrl-ic"></span><span class="ctrl-label">Опрос</span></button>
+        <button class="ctrl hidden" id="c-groups" title="Работа в группах"><span class="ctrl-ic"></span><span class="ctrl-label">Группы</span></button>
+        <button class="ctrl hidden" id="c-rec" title="Записать урок в видеофайл"><span class="ctrl-ic"></span><span class="ctrl-label">Запись</span></button>
+        <button class="ctrl" id="c-hand" title="Поднять руку (H)"><span class="ctrl-ic"></span><span class="ctrl-label">Рука</span></button>
+        <button class="ctrl" id="c-react" title="Реакции"><span class="ctrl-ic"></span><span class="ctrl-label">Реакции</span></button>
+        <button class="ctrl ctrl-leave" id="c-leave" title="Выйти из урока"><span class="ctrl-ic"></span><span class="ctrl-label">Выйти</span></button>
+      </div>
+      <div class="controls-side right">
+        <button class="ctrl ctrl-flat" id="c-settings" title="Настройки звука и видео"><span class="ctrl-ic"></span><span class="ctrl-label">Настройки</span></button>
+        <button class="ctrl ctrl-flat" id="c-chat" title="Чат (C)"><span class="ctrl-ic"></span><span class="ctrl-label">Чат</span><span class="badge hidden" id="chat-badge"></span></button>
+        <button class="ctrl ctrl-flat" id="c-people" title="Участники"><span class="ctrl-ic"></span><span class="ctrl-label">Участники</span><span class="badge badge-muted" id="people-badge">1</span></button>
+      </div>
+    </footer>
+
+    <div class="popover hidden" id="reaction-pop"></div>
+    <div class="popover invite-pop hidden" id="invite-pop">
+      <h4>Пригласить на урок</h4>
+      <p class="pop-note">Отправьте эту ссылку ученикам:</p>
+      <div class="copy-field"><input id="invite-link" readonly><button class="btn btn-primary btn-sm" data-copy="invite-link">Копировать</button></div>
+      <div id="teacher-link-box" class="hidden">
+        <p class="pop-note">Ссылка для второго преподавателя <b>(даёт права управления — не отправляйте ученикам)</b>:</p>
+        <div class="copy-field"><input id="teacher-link" readonly><button class="btn btn-soft btn-sm" data-copy="teacher-link">Копировать</button></div>
+      </div>
+      <p class="pop-warn hidden" id="localhost-warn">Сейчас сайт открыт по адресу localhost — с других устройств по этой ссылке не зайти. Как открыть доступ, описано в README.</p>
+    </div>
+    <div class="modal hidden" id="settings-modal" role="dialog" aria-modal="true" aria-labelledby="set-title">
+      <div class="modal-card">
+        <div class="modal-head">
+          <h3 id="set-title">Настройки звука и видео</h3>
+          <button class="icon-btn" data-close title="Закрыть"></button>
+        </div>
+        <label class="set-field">
+          <span>Микрофон</span>
+          <select id="set-mic"></select>
+        </label>
+        <div class="set-meter"><span id="set-level"></span></div>
+        <p class="set-hint">Скажите что-нибудь — полоска должна двигаться.</p>
+        <label class="set-field">
+          <span>Камера</span>
+          <select id="set-cam"></select>
+        </label>
+        <label class="set-field" id="set-out-wrap">
+          <span>Динамики</span>
+          <select id="set-out"></select>
+        </label>
+        <label class="dark-check lite-check">
+          <input type="checkbox" id="set-lite">
+          <span><b>Экономный режим</b>Для слабых компьютеров и телефонов: ваше видео передаётся в меньшем качестве, а анимации и эффекты отключаются.</span>
+        </label>
+        <div class="modal-foot"><button class="btn btn-primary" data-close>Готово</button></div>
+      </div>
+    </div>
+    <div class="modal hidden" id="poll-modal" role="dialog" aria-modal="true">
+      <form class="modal-card" id="poll-form" autocomplete="off">
+        <div class="modal-head"><h3>Новый опрос</h3><button type="button" class="icon-btn" data-close title="Закрыть"></button></div>
+        <label class="set-field"><span>Вопрос</span><input class="dark-input" name="question" maxlength="300" placeholder="Например, Сколько корней у уравнения x² = 4?"></label>
+        <div class="set-field"><span>Варианты ответа</span><div id="poll-options"></div>
+          <button type="button" class="btn btn-dark btn-sm poll-add" id="poll-add">+ Добавить вариант</button></div>
+        <label class="dark-check"><input type="checkbox" name="quiz"><span>Это тест — отметить правильный ответ (галочка слева)</span></label>
+        <label class="dark-check"><input type="checkbox" name="showLive"><span>Показывать ученикам результаты сразу, а не после завершения</span></label>
+        <p class="field-error hidden" id="poll-error"></p>
+        <div class="modal-foot"><button class="btn btn-primary" type="submit">Запустить</button></div>
+      </form>
+    </div>
+    <div class="modal hidden" id="breakout-modal" role="dialog" aria-modal="true">
+      <div class="modal-card bo-card">
+        <div class="modal-head"><h3>Работа в группах</h3><button type="button" class="icon-btn" data-close title="Закрыть"></button></div>
+        <div id="breakout-body"></div>
+      </div>
+    </div>
+    <div class="modal hidden" id="rec-modal" role="dialog" aria-modal="true" aria-labelledby="rec-title">
+      <div class="modal-card">
+        <div class="modal-head"><h3 id="rec-title">Запись урока сохранена</h3><button type="button" class="icon-btn" data-close title="Закрыть"></button></div>
+        <div class="rec-done"><span class="rec-done-ic" data-icon="film"></span><div><b id="rec-done-name"></b><span id="rec-done-info"></span></div></div>
+        <p class="set-hint">Запись хранится на компьютере, где запущена программа. Ученики класса найдут её на странице класса, а вы — в кабинете, кнопка «Записи».</p>
+        <div class="modal-foot rec-actions">
+          <a class="btn btn-dark" id="rec-play" target="_blank" rel="noopener"><span data-icon="play"></span>Посмотреть</a>
+          <a class="btn btn-primary" id="rec-dl"><span data-icon="download"></span>Скачать</a>
+        </div>
+      </div>
+    </div>
+    <div class="conn-banner hidden" id="conn-banner"><div class="spinner sm"></div>Связь прервалась, переподключаемся…</div>
+  </div>
+
+  <!-- Вышли из урока -->
+  <div id="view-left" class="view view-center hidden">
+    <div class="msg-card">
+      <div class="msg-card-ic" data-icon="check"></div>
+      <h1 id="left-msg">Вы вышли из урока</h1>
+      <p id="left-time"></p>
+      <div class="msg-card-actions">
+        <button class="btn btn-primary" id="rejoin-btn">Вернуться в урок</button>
+        <a class="btn btn-soft" href="/">На главную</a>
+      </div>
+    </div>
+  </div>
+
+  <div id="toasts"></div>
+</body>
+</html>

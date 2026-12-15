@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Аудитория — онлайн-уроки для школ и вузов</title>
+  <meta name="description" content="Видеоуроки прямо в браузере: без установки и регистрации.">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/css/style.css">
+  <script type="module" src="/js/landing.js"></script>
+</head>
+<body class="landing">
+  <header class="site-header">
+    <a class="brand" href="/"><span data-logo></span><span>Аудитория</span></a>
+    <nav class="site-nav">
+      <a href="#features">Возможности</a>
+      <a href="#how">Как это работает</a>
+    </nav>
+    <a class="btn btn-soft btn-sm header-cta" id="account-link" href="/login">Вход для учителей</a>
+  </header>
+
+  <main>
+    <section class="hero">
+      <div class="hero-text">
+        <span class="eyebrow-pill">Онлайн-занятия для школ и вузов</span>
+        <h1>Уроки, на которых <span class="accent">удобно</span> учиться и преподавать</h1>
+        <p class="lead">Видеосвязь прямо в браузере — без установки программ и регистрации. Создайте урок за пару секунд и отправьте ссылку ученикам.</p>
+        <ul class="hero-points">
+          <li><span data-icon="check"></span>Работает на компьютере, планшете и телефоне</li>
+          <li><span data-icon="check"></span>Поднятая рука, чат и реакции</li>
+          <li><span data-icon="check"></span>Преподаватель управляет классом</li>
+        </ul>
+      </div>
+
+      <div class="action-card">
+        <div class="seg" role="tablist">
+          <button class="seg-btn active" data-tab="create" role="tab">Провести урок</button>
+          <button class="seg-btn" data-tab="join" role="tab">Присоединиться</button>
+        </div>
+
+        <form id="create-form" class="tab-pane" data-pane="create" autocomplete="off">
+          <label class="field">
+            <span>Название урока</span>
+            <input name="title" maxlength="80" placeholder="Например, Алгебра · 9 «Б»">
+          </label>
+          <label class="field">
+            <span>Ваше имя</span>
+            <input name="name" maxlength="40" placeholder="Например, Ирина Петровна" required>
+          </label>
+          <button class="btn btn-primary btn-lg btn-block" type="submit"><span data-icon="plus"></span>Создать урок</button>
+          <p class="form-note">Вы станете преподавателем урока: сможете выключать микрофоны и управлять участниками.</p>
+        </form>
+
+        <form id="join-form" class="tab-pane hidden" data-pane="join" autocomplete="off">
+          <label class="field">
+            <span>Код или ссылка на урок</span>
+            <input name="code" placeholder="abc-defg-hjk" required spellcheck="false">
+          </label>
+          <p class="field-error hidden" id="join-error"></p>
+          <button class="btn btn-primary btn-lg btn-block" type="submit">Перейти к уроку<span data-icon="arrowRight"></span></button>
+          <p class="form-note">Код вам пришлёт преподаватель. Перед входом можно проверить камеру и микрофон.</p>
+        </form>
+
+        <a class="teacher-promo" id="teacher-promo" href="/login#register">
+          <span data-icon="cap"></span>
+          <span><b>Ведёте уроки регулярно?</b> Создайте кабинет: классы, расписание и постоянные ссылки для учеников.</span>
+        </a>
+
+        <div id="recent" class="recent hidden">
+          <div class="recent-head">Ваши уроки</div>
+          <ul id="recent-list"></ul>
+        </div>
+      </div>
+    </section>
+
+    <section class="mock-wrap" aria-hidden="true">
+      <div class="mock">
+        <div class="mock-top"><span class="dot"></span><span class="dot"></span><span class="dot"></span><b>Физика · 10 «А»</b><span class="mock-time">24:13</span></div>
+        <div class="mock-grid">
+          <div class="mock-tile t1 speaking"><span>ИП</span><i>Ирина Петровна</i></div>
+          <div class="mock-tile t2"><span>МК</span><i>Максим К.</i></div>
+          <div class="mock-tile t3 hand"><b>✋</b><span>АС</span><i>Алина С.</i></div>
+          <div class="mock-tile t4"><span>ДЛ</span><i>Даниил Л.</i></div>
+          <div class="mock-tile t5"><span>ЕВ</span><i>Ева В.</i></div>
+          <div class="mock-tile t6"><span>ТН</span><i>Тимур Н.</i></div>
+        </div>
+        <div class="mock-bar"><span></span><span></span><span class="wide"></span><span></span><span class="red"></span></div>
+      </div>
+    </section>
+
+    <section id="features" class="section">
+      <h2 class="section-title">Всё нужное для урока — и ничего лишнего</h2>
+      <div class="features">
+        <article class="feature"><div class="f-ic" data-icon="globe"></div><h3>Без установки</h3><p>Откройте ссылку в браузере — и вы на уроке. Работает на компьютере и телефоне.</p></article>
+        <article class="feature"><div class="f-ic" data-icon="board"></div><h3>Интерактивная доска</h3><p>Карандаш, маркер, фигуры и текст. Преподаватель решает, кому можно рисовать.</p></article>
+        <article class="feature"><div class="f-ic" data-icon="poll"></div><h3>Опросы и тесты</h3><p>Быстрый вопрос классу. В тесте каждый сразу видит, верно ли ответил.</p></article>
+        <article class="feature"><div class="f-ic" data-icon="groups"></div><h3>Работа в группах</h3><p>Делите класс на группы с таймером и заходите в любую из них.</p></article>
+        <article class="feature"><div class="f-ic" data-icon="journal"></div><h3>Журнал посещаемости</h3><p>Кто пришёл, кто опоздал и сколько был на уроке. Выгрузка в Excel.</p></article>
+        <article class="feature"><div class="f-ic" data-icon="clock"></div><h3>Классы и расписание</h3><p>Одна постоянная ссылка для класса — там расписание и кнопка входа.</p></article>
+        <article class="feature"><div class="f-ic" data-icon="cap"></div><h3>Управление классом</h3><p>Выключить микрофоны, опустить руки, удалить постороннего — в одно нажатие.</p></article>
+        <article class="feature"><div class="f-ic" data-icon="screen"></div><h3>Демонстрация экрана</h3><p>Презентации, документы и задачи — крупно и чётко у каждого участника.</p></article>
+        <article class="feature"><div class="f-ic" data-icon="chat"></div><h3>Чат и поднятая рука</h3><p>Ученики задают вопросы, не перебивая урок. Ссылки в чате кликабельные.</p></article>
+      </div>
+    </section>
+
+    <section id="how" class="section">
+      <h2 class="section-title">Как это работает</h2>
+      <ol class="steps">
+        <li><span class="step-n">1</span><h3>Создайте урок</h3><p>Укажите название и своё имя — ссылка готова.</p></li>
+        <li><span class="step-n">2</span><h3>Отправьте ссылку</h3><p>В мессенджер, электронный дневник или почту.</p></li>
+        <li><span class="step-n">3</span><h3>Начинайте занятие</h3><p>Ученики проверяют камеру и входят одним нажатием.</p></li>
+      </ol>
+    </section>
+  </main>
+
+  <footer class="site-footer">Аудитория · сделано для учителей и студентов</footer>
+</body>
+</html>

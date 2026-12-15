@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Вход для преподавателей — Аудитория</title>
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/css/style.css">
+  <script type="module" src="/js/login.js"></script>
+</head>
+<body class="landing auth-page">
+  <header class="site-header">
+    <a class="brand" href="/"><span data-logo></span><span>Аудитория</span></a>
+  </header>
+  <main class="auth-wrap">
+    <div class="action-card auth-card">
+      <h1 id="auth-title">Вход для преподавателей</h1>
+      <p class="auth-sub" id="auth-sub">Классы, расписание и постоянные ссылки на уроки — в одном кабинете.</p>
+      <div class="seg" role="tablist">
+        <button class="seg-btn active" data-tab="login" role="tab">Вход</button>
+        <button class="seg-btn" data-tab="register" role="tab">Регистрация</button>
+      </div>
+      <form id="auth-form" novalidate>
+        <label class="field reg-only hidden">
+          <span>Имя, которое увидят ученики</span>
+          <input name="name" maxlength="60" placeholder="Например, Ирина Петровна" autocomplete="name">
+        </label>
+        <label class="field">
+          <span>Электронная почта</span>
+          <input name="email" type="email" maxlength="120" placeholder="you@school.ru" autocomplete="email">
+        </label>
+        <label class="field">
+          <span>Пароль</span>
+          <input name="password" type="password" maxlength="200" placeholder="Не короче 6 символов" autocomplete="current-password">
+        </label>
+        <p class="field-error hidden" id="auth-error"></p>
+        <button class="btn btn-primary btn-lg btn-block" type="submit" id="auth-btn">Войти</button>
+      </form>
+      <p class="form-note">Ученикам аккаунт не нужен — они входят по ссылке.</p>
+    </div>
+  </main>
+</body>
+</html>

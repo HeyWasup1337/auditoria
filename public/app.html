@@ -1,0 +1,158 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Кабинет преподавателя — Аудитория</title>
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/css/style.css">
+  <script type="module" src="/js/app.js"></script>
+</head>
+<body class="dash">
+  <header class="app-header">
+    <a class="brand" href="/"><span data-logo></span><span>Аудитория</span></a>
+    <div class="user-chip">
+      <span class="user-avatar" id="user-avatar"></span>
+      <span class="user-name" id="user-name"></span>
+      <button class="btn btn-ghost btn-sm" id="logout-btn">Выйти</button>
+    </div>
+  </header>
+
+  <main class="app-main hidden" id="app-main">
+    <div class="net-bar hidden" id="net-bar" role="status"></div>
+    <section class="app-hero">
+      <div>
+        <h1 id="greeting">Добрый день!</h1>
+        <p class="app-sub" id="today-summary"></p>
+      </div>
+      <div class="app-actions">
+        <a class="btn btn-soft" id="quick-btn" href="/"><span data-icon="cam"></span>Быстрый урок</a>
+        <button class="btn btn-soft" id="new-class-btn"><span data-icon="users"></span>Новый класс</button>
+        <button class="btn btn-primary" id="new-lesson-btn"><span data-icon="plus"></span>Занятие</button>
+      </div>
+    </section>
+
+    <section class="onboarding hidden" id="onboarding">
+      <div class="onb-ic" data-icon="cap"></div>
+      <h2>Начните с первого класса</h2>
+      <p>Класс — это группа учеников с постоянной ссылкой на урок. Добавьте класс, затем занятия в расписание, и отправьте ученикам одну ссылку: там всегда будет актуальное расписание и кнопка входа.</p>
+      <button class="btn btn-primary btn-lg" id="onb-btn"><span data-icon="plus"></span>Создать класс</button>
+    </section>
+
+    <div class="app-grid" id="app-grid">
+      <div class="app-col">
+        <section class="card">
+          <div class="card-head"><h2>Сегодня</h2><span class="card-meta" id="today-date"></span></div>
+          <ul class="today-list" id="today-list"></ul>
+        </section>
+
+        <section class="card">
+          <div class="card-head">
+            <h2>Расписание</h2>
+            <div class="week-nav">
+              <button class="icon-btn" id="week-prev" title="Предыдущая неделя"></button>
+              <button class="btn btn-ghost btn-sm" id="week-today">Эта неделя</button>
+              <button class="icon-btn" id="week-next" title="Следующая неделя"></button>
+            </div>
+          </div>
+          <div class="week-title" id="week-title"></div>
+          <div class="week" id="week"></div>
+        </section>
+      </div>
+
+      <aside class="app-col side">
+        <section class="card">
+          <div class="card-head"><h2>Мои классы</h2><button class="icon-btn" id="add-class-mini" title="Новый класс"></button></div>
+          <ul class="class-list" id="class-list"></ul>
+        </section>
+      </aside>
+    </div>
+  </main>
+
+  <!-- Класс -->
+  <div class="lmodal hidden" id="class-modal">
+    <form class="lmodal-card" id="class-form" autocomplete="off">
+      <div class="lmodal-head"><h3 id="class-modal-title">Новый класс</h3><button type="button" class="icon-btn" data-close></button></div>
+      <label class="field"><span>Название</span><input name="name" maxlength="80" placeholder="Например, 9 «Б» · Алгебра" required></label>
+      <div class="field"><span>Цвет</span><div class="color-pick" id="color-pick"></div></div>
+      <p class="field-error hidden" data-error></p>
+      <div class="lmodal-foot">
+        <button type="button" class="btn btn-ghost danger-text hidden" id="class-delete">Удалить класс</button>
+        <button type="submit" class="btn btn-primary">Сохранить</button>
+      </div>
+    </form>
+  </div>
+
+  <!-- Занятие -->
+  <div class="lmodal hidden" id="lesson-modal">
+    <form class="lmodal-card" id="lesson-form" autocomplete="off">
+      <div class="lmodal-head"><h3 id="lesson-modal-title">Новое занятие</h3><button type="button" class="icon-btn" data-close></button></div>
+      <label class="field"><span>Класс</span><select name="classId" class="select"></select></label>
+      <label class="field"><span>Тема <i class="opt">— необязательно</i></span><input name="topic" maxlength="120" placeholder="Например, Квадратные уравнения"></label>
+      <div class="field-row">
+        <label class="field"><span>Дата</span><input name="date" type="date" required></label>
+        <label class="field"><span>Начало</span><input name="time" type="time" required></label>
+        <label class="field"><span>Длительность</span>
+          <select name="duration" class="select">
+            <option value="30">30 мин</option><option value="40">40 мин</option><option value="45" selected>45 мин</option>
+            <option value="60">1 час</option><option value="80">1 ч 20 мин</option><option value="90">1 ч 30 мин</option><option value="120">2 часа</option>
+          </select>
+        </label>
+      </div>
+      <label class="check"><input type="checkbox" name="weekly"><span>Повторять каждую неделю</span></label>
+      <div class="repeat hidden" id="repeat-box">
+        <div class="day-chips" id="day-chips"></div>
+        <label class="field until"><span>До <i class="opt">— необязательно</i></span><input name="until" type="date"></label>
+      </div>
+      <p class="field-error hidden" data-error></p>
+      <div class="lmodal-foot">
+        <button type="submit" class="btn btn-primary">Сохранить</button>
+      </div>
+    </form>
+  </div>
+
+  <!-- Детали занятия -->
+  <div class="lmodal hidden" id="occ-modal">
+    <div class="lmodal-card occ-card">
+      <div class="lmodal-head"><span class="occ-class" id="occ-class"></span><button type="button" class="icon-btn" data-close></button></div>
+      <h3 class="occ-topic" id="occ-topic"></h3>
+      <p class="occ-when" id="occ-when"></p>
+      <div class="occ-actions">
+        <a class="btn btn-primary" id="occ-start"><span data-icon="cam"></span>Начать урок</a>
+        <button class="btn btn-soft" id="occ-copy"><span data-icon="link"></span>Ссылка для учеников</button>
+      </div>
+      <div class="occ-more">
+        <button class="btn btn-ghost btn-sm" id="occ-edit">Изменить</button>
+        <button class="btn btn-ghost btn-sm" id="occ-skip">Отменить только это занятие</button>
+        <button class="btn btn-ghost btn-sm danger-text" id="occ-delete">Удалить</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Журнал посещаемости -->
+  <div class="lmodal hidden" id="recs-modal">
+    <div class="lmodal-card att-card">
+      <div class="lmodal-head">
+        <h3 id="recs-title">Записи</h3>
+        <button type="button" class="icon-btn" data-close></button>
+      </div>
+      <div id="recs-body"></div>
+    </div>
+  </div>
+
+  <div class="lmodal hidden" id="att-modal">
+    <div class="lmodal-card att-card">
+      <div class="lmodal-head">
+        <h3 id="att-title">Журнал</h3>
+        <div class="att-head-actions">
+          <button class="btn btn-soft btn-sm" id="att-csv"><span data-icon="download"></span>Скачать для Excel</button>
+          <button type="button" class="icon-btn" data-close></button>
+        </div>
+      </div>
+      <div id="att-body"></div>
+    </div>
+  </div>
+
+  <div id="toasts"></div>
+</body>
+</html>
