@@ -26,7 +26,35 @@ const io = new Server(server, { maxHttpBufferSize: 1e6 });
 app.disable('x-powered-by');
 app.set('trust proxy', true); // за туннелем/прокси правильно определяем https
 app.use(express.json({ limit: '10kb' }));
-app.use(express.static(path.join(__dirname, 'public'), { extensions: ['html'] }));
+// ---------- Поисковики (SEO) ----------
+// Адрес сайта для ссылок в поиске. Для постоянного домена задайте SITE_URL, например https://auditoria.ru
+const siteUrl = (req) => (process.env.SITE_URL || `${req.protocol}://${req.get('host')}`).replace(/\/+$/, '');
+const INDEX_HTML = fs.readFileSync(path.join(__dirname, 'public', 'index.html'), 'utf8');
+const sendIndex = (req, res) => res.type('html').send(INDEX_HTML.replaceAll('%SITE%', siteUrl(req)));
+app.get(['/', '/index.html', '/index'], sendIndex);
+app.get('/robots.txt', (req, res) => res.type('text/plain').send([
+  'User-agent: *',
+  'Allow: /$',
+  'Disallow: /app',
+  'Disallow: /login',
+  'Disallow: /r/',
+  'Disallow: /s/',
+  'Disallow: /rec/',
+  'Disallow: /api/',
+  '',
+  `Sitemap: ${siteUrl(req)}/sitemap.xml`,
+  '',
+].join('\n')));
+const BUILD_DATE = new Date(fs.statSync(path.join(__dirname, 'public', 'index.html')).mtimeMs).toISOString().slice(0, 10);
+app.get('/sitemap.xml', (req, res) => res.type('application/xml').send(
+  `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n  <url><loc>${siteUrl(req)}/</loc><lastmod>${BUILD_DATE}</lastmod><changefreq>monthly</changefreq><priority>1.0</priority></url>\n</urlset>\n`));
+// личные страницы и данные не попадают в поиск
+app.use(['/api', '/rec', '/r', '/s', '/app', '/login'], (_req, res, next) => {
+  res.setHeader('X-Robots-Tag', 'noindex, nofollow');
+  next();
+});
+
+app.use(express.static(path.join(__dirname, 'public'), { extensions: ['html'], index: false }));
 
 // ---------- Хранилище уроков ----------
 /** code -> { code, title, hostKey, createdAt, participants: Map, chat: [] } */
