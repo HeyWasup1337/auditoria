@@ -1,7 +1,9 @@
 import { logo } from './icons.js';
 import { $, $$ } from './util.js';
+import { mountHall } from './hall.js';
 
 $$('[data-logo]').forEach((el) => (el.outerHTML = logo()));
+mountHall($('#hall'), { fill: 0 }); // зал ещё пуст: урок впереди
 
 const next = new URLSearchParams(location.search).get('next');
 const target = next && next.startsWith('/') && !next.startsWith('//') ? next : '/app';

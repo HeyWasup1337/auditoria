@@ -6,7 +6,7 @@
   <title>Урок — Аудитория</title>
   <meta name="description" content="Онлайн-урок в «Аудитории»: видео, чат и доска прямо в браузере.">
   <meta name="robots" content="noindex, nofollow">
-  <meta name="theme-color" content="#5b57f0">
+  <meta name="theme-color" content="#1c0a22">
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="/css/style.css">
   <script src="/socket.io/socket.io.js"></script>
@@ -57,8 +57,8 @@
       </section>
 
       <section class="join-col">
-        <p class="eyebrow">Готовы присоединиться?</p>
         <h1 id="lobby-title">Урок</h1>
+        <div class="lobby-plan" id="lobby-plan"></div>
         <p class="lobby-people" id="lobby-people"></p>
         <label class="field">
           <span>Ваше имя</span>
@@ -127,6 +127,7 @@
           </form>
         </div>
         <div class="panel-pane hidden" data-pane="people">
+          <div class="people-plan" id="people-plan"></div>
           <div class="host-actions hidden" id="host-actions"></div>
           <ul class="people" id="people-list"></ul>
         </div>
@@ -135,7 +136,7 @@
 
     <footer class="controls">
       <div class="controls-side"><span class="clock" id="clock"></span></div>
-      <div class="controls-center">
+      <div class="controls-center lectern">
         <button class="ctrl" id="c-mic" title="Микрофон (M)"><span class="ctrl-ic"></span><span class="ctrl-label">Микрофон</span></button>
         <button class="ctrl" id="c-cam" title="Камера (V)"><span class="ctrl-ic"></span><span class="ctrl-label">Камера</span></button>
         <button class="ctrl" id="c-screen" title="Показать экран"><span class="ctrl-ic"></span><span class="ctrl-label">Экран</span></button>

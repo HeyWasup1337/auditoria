@@ -6,19 +6,23 @@
   <title>Вход для преподавателей — Аудитория</title>
   <meta name="description" content="Вход и регистрация для преподавателей платформы онлайн-уроков «Аудитория».">
   <meta name="robots" content="noindex, nofollow">
-  <meta name="theme-color" content="#5b57f0">
+  <meta name="theme-color" content="#34143f">
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="/css/style.css">
   <script type="module" src="/js/login.js"></script>
 </head>
 <body class="landing auth-page">
+  <section class="hall-scene">
   <header class="site-header">
     <a class="brand" href="/"><span data-logo></span><span>Аудитория</span></a>
   </header>
-  <main class="auth-wrap">
-    <div class="action-card auth-card">
+  <main class="screen auth-screen">
+    <div class="hero-text">
       <h1 id="auth-title">Вход для преподавателей</h1>
-      <p class="auth-sub" id="auth-sub">Классы, расписание и постоянные ссылки на уроки — в одном кабинете.</p>
+      <p class="lead" id="auth-sub">В кабинете ваши классы, расписание, журнал и записи уроков.</p>
+      <p class="form-note">Ученикам аккаунт не нужен, они входят по ссылке.</p>
+    </div>
+    <div class="action-card auth-card">
       <div class="seg" role="tablist">
         <button class="seg-btn active" data-tab="login" role="tab">Вход</button>
         <button class="seg-btn" data-tab="register" role="tab">Регистрация</button>
@@ -26,11 +30,11 @@
       <form id="auth-form" novalidate>
         <label class="field reg-only hidden">
           <span>Имя, которое увидят ученики</span>
-          <input name="name" maxlength="60" placeholder="Например, Ирина Петровна" autocomplete="name">
+          <input name="name" maxlength="60" placeholder="Как к вам обращаться" autocomplete="name">
         </label>
         <label class="field">
           <span>Электронная почта</span>
-          <input name="email" type="email" maxlength="120" placeholder="you@school.ru" autocomplete="email">
+          <input name="email" type="email" maxlength="120" placeholder="name@example.com" autocomplete="email">
         </label>
         <label class="field">
           <span>Пароль</span>
@@ -39,8 +43,9 @@
         <p class="field-error hidden" id="auth-error"></p>
         <button class="btn btn-primary btn-lg btn-block" type="submit" id="auth-btn">Войти</button>
       </form>
-      <p class="form-note">Ученикам аккаунт не нужен — они входят по ссылке.</p>
     </div>
   </main>
+  <div class="hall" id="hall"></div>
+  </section>
 </body>
 </html>

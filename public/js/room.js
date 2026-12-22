@@ -2,6 +2,7 @@ import { icon, logo } from './icons.js';
 import { Board } from './board.js';
 import { $, $$, esc, initials, colorFor, linkify, fmtTime, fmtDuration, fmtSize, copyText, toast, setHTML, setText, watchPublicOrigin } from './util.js';
 import { flip, ghostOut, hide, show, isShown, lite, setLite } from './motion.js';
+import { seatPlan } from './hall.js';
 import { LessonRecorder, canRecord, pickMime } from './recorder.js';
 
 // ================= Константы и состояние =================
@@ -319,6 +320,10 @@ async function initLobby() {
   $('#lobby-people').textContent = info.count
     ? `Сейчас в уроке: ${info.names.join(', ')}${info.count > info.names.length ? ` и ещё ${info.count - info.names.length}` : ''}`
     : 'В уроке пока никого нет';
+  setHTML($('#lobby-plan'), seatPlan(Array.from({ length: info.count }, (_, i) => {
+    const name = info.names[i];
+    return name ? { label: initials(name), title: name, color: colorFor(name) } : { color: 'var(--tangerine)' };
+  }), { label: `Сейчас в уроке: ${info.count}` }));
   const isHost = !!localStorage.getItem(`host:${code}`) || info.isOwner;
   $('#host-hint').classList.toggle('hidden', !isHost);
   $('#name').value = info.userName || localStorage.getItem('name') || '';
@@ -807,7 +812,7 @@ function createTile(id) {
   el.innerHTML = `
     <video autoplay playsinline ${id === 'self' ? 'muted' : ''}></video>
     <div class="tile-avatar"><span></span></div>
-    <div class="tile-hand">✋</div>
+    <div class="tile-hand">${icon('hand', 24)}</div>
     <div class="tile-label"><span class="tile-mic"></span><span class="tile-name"></span></div>
     <button class="tile-pin" title="Закрепить на весь экран">${icon('pin', 16)}</button>
     <div class="tile-connecting"><div class="spinner sm"></div>Подключение…</div>`;
@@ -835,6 +840,7 @@ function updateTile(id) {
   if (av.dataset.c !== p.name) {
     av.dataset.c = p.name;
     av.style.background = colorFor(p.name);
+    av.parentElement.style.setProperty('--c', colorFor(p.name));
   }
   setHTML(el.querySelector('.tile-name'),
     `${p.host ? `<span class="host-ic" title="Преподаватель">${icon('cap', 14)}</span>` : ''}${esc(p.name)}${id === 'self' ? ' <i>(вы)</i>' : ''}${p.screen ? ' <i>· экран</i>' : ''}`);
@@ -1176,6 +1182,10 @@ function renderPeople() {
       ${hands ? `<button class="btn btn-soft btn-sm" data-act="lower-all">${icon('handDown', 16)}Опустить все руки</button>` : ''}`);
   }
 
+  setHTML($('#people-plan'), seatPlan(all.map((p) => ({
+    label: initials(p.name), title: p.name, color: colorFor(p.name), hand: p.hand, me: p.isMe, host: p.host,
+  })), { label: `План зала: ${count} чел.` }));
+
   let lastGroup;
   setHTML($('#people-list'), all.map((p) => {
     const manage = S.isHost && !p.isMe;
@@ -1191,7 +1201,7 @@ function renderPeople() {
         <span class="p-role">${p.host ? 'Преподаватель' : 'Участник'}${p.screen ? ' · показывает экран' : ''}</span>
       </div>
       <div class="p-state">
-        ${p.hand ? `<span class="p-hand" title="Поднята рука">✋</span>` : ''}
+        ${p.hand ? `<span class="p-hand" title="Поднята рука">${icon('hand', 16)}</span>` : ''}
         <span class="p-ic${p.cam ? '' : ' off'}" title="${p.cam ? 'Камера включена' : 'Камера выключена'}">${icon(p.cam ? 'cam' : 'camOff', 16)}</span>
         <span class="p-ic${p.mic ? '' : ' off'}" title="${p.mic ? 'Микрофон включён' : 'Микрофон выключен'}">${icon(p.mic ? 'mic' : 'micOff', 16)}</span>
       </div>

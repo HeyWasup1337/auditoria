@@ -1,8 +1,10 @@
 import { icon, logo } from './icons.js';
 import { $, $$, esc, toast } from './util.js';
+import { mountHall, planSeats, PLAN, SEAT_PATH } from './hall.js';
 
 $$('[data-logo]').forEach((el) => (el.outerHTML = logo()));
-$$('[data-icon]').forEach((el) => (el.innerHTML = icon(el.dataset.icon, el.classList.contains('f-ic') ? 22 : 18)));
+$$('[data-icon]').forEach((el) => (el.innerHTML = icon(el.dataset.icon, 18)));
+mountHall($('#hall'), { fill: 0.56, hands: 4, interactive: true });
 
 // ---- Вкладки ----
 function setTab(name) {
@@ -11,7 +13,7 @@ function setTab(name) {
     if (b.dataset.tab === name) b.parentElement.dataset.active = i;
   });
   $$('.tab-pane').forEach((p) => p.classList.toggle('hidden', p.dataset.pane !== name));
-  $(`[data-pane="${name}"] input`)?.focus();
+  $(`[data-pane="${name}"] input`)?.focus({ preventScroll: true });
 }
 $$('.seg-btn').forEach((b) => b.addEventListener('click', () => setTab(b.dataset.tab)));
 
@@ -91,22 +93,53 @@ async function renderRecent() {
 }
 renderRecent();
 
-// ---- Разделы плавно появляются при прокрутке (то, что уже на экране, не трогаем) ----
-if ('IntersectionObserver' in window) {
-  const io = new IntersectionObserver((entries) => {
-    for (const e of entries) {
-      if (!e.isIntersecting) continue;
-      e.target.classList.add('in');
-      io.unobserve(e.target);
-    }
-  }, { rootMargin: '0px 0px -8% 0px' });
-  $$('.section-title, .feature, .steps li').forEach((el, i) => {
-    if (el.getBoundingClientRect().top < innerHeight) return;
-    el.classList.add('reveal');
-    el.style.setProperty('--d', `${(i % 3) * 70}ms`);
-    io.observe(el);
+// ---- Живой план зала: что видит преподаватель ----
+const NAMES = ['Майя', 'Лео', 'Нора', 'Адам', 'Ева', 'Макс', 'Лина', 'Оскар', 'Ида', 'Марк', 'Софи', 'Эрик', 'Аня', 'Том', 'Зоя'];
+const DEMO = {
+  hands: {
+    note: 'Три вопроса из зала. Первой руку подняла Нора.',
+    seat: (i) => ([2, 7, 11].includes(i) ? { c: 'var(--lemon)', up: 1 } : {}),
+  },
+  poll: {
+    note: 'Ответили 14 из 15, верно 10. Лео, Ида, Софи и Том ошиблись, Зоя ещё думает.',
+    seat: (i) => (i === 14 ? { c: 'var(--seat-empty)' } : [1, 8, 10, 13].includes(i) ? { c: '#e8517a', t: '✕' } : { c: '#6fd0ab', t: '✓' }),
+  },
+  groups: {
+    note: 'Четыре группы работают отдельно. До общего сбора 8 минут.',
+    seat: (i) => {
+      const g = i % 4, k = Math.floor(i / 4);
+      const cx = [52, 118, 182, 248][g], cy = [66, 40, 40, 66][g];
+      return { c: ['#7dbef5', '#7fd6b4', '#ff9eb5', '#b9a0f5'][g], x: cx + (k % 2 ? 14 : -14), y: cy + (k > 1 ? 14 : -14), deg: 0 };
+    },
+  },
+  journal: {
+    note: 'Урок длился 45 минут. Макс опоздал на 12 минут, Эрик был меньше половины урока.',
+    seat: (i) => (i === 5 ? { c: 'var(--lemon)', t: '33' } : i === 11 ? { c: '#e8517a', t: '19' } : { c: '#e9dff5', t: String(45 - ((i * 7) % 4)) }),
+  },
+};
+$('#demo-plan').innerHTML = `<svg class="plan plan-demo" viewBox="0 0 ${PLAN.w} ${PLAN.h}" role="img" aria-label="План зала: 15 учеников и преподаватель">
+  ${planSeats.map((_, i) => `<g class="seat taken" data-i="${i}"><path d="${SEAT_PATH}"/><text y="3.4"></text></g>`).join('')}
+  <g class="desk taken" transform="translate(${PLAN.cx} ${PLAN.cy})"><path d="M-32 14C-30-2-16-9 0-9S30-2 32 14Z"/><text y="8">Вы</text></g></svg>`;
+function showDemo(name) {
+  const d = DEMO[name];
+  $$('#demo-tabs button').forEach((b) => b.setAttribute('aria-selected', b.dataset.demo === name));
+  $('#demo-note').textContent = d.note;
+  $$('#demo-plan .seat').forEach((g, i) => {
+    const s = { ...planSeats[i], c: 'var(--tangerine)', t: NAMES[i], ...d.seat(i) };
+    g.style.transform = `translate(${s.x}px, ${s.y}px)`;
+    g.classList.toggle('hand', !!s.up);
+    const [path, text] = g.children;
+    path.style.setProperty('--c', s.c);
+    path.style.transform = `rotate(${s.deg}deg)`;
+    text.textContent = s.t;
+    text.classList.toggle('long', s.t.length > 2);
   });
 }
+$('#demo-tabs').addEventListener('click', (e) => {
+  const b = e.target.closest('[data-demo]');
+  if (b) showDemo(b.dataset.demo);
+});
+showDemo('hands');
 
 // ---- Аккаунт ----
 fetch('/api/me').then((r) => (r.ok ? r.json() : null)).then((d) => {

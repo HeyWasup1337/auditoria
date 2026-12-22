@@ -1,6 +1,7 @@
 // Публичная страница класса: расписание и вход в урок для учеников.
 import { icon, logo } from './icons.js';
 import { $, $$, esc, setHTML } from './util.js';
+import { mountHall } from './hall.js';
 import { loadRecordings, recordingsHTML, wirePlayer } from './recs.js';
 import { occurrences, status, startOfDay, dayLabel, timeRange, untilText, DAY } from './schedule.js';
 
@@ -9,6 +10,7 @@ $$('[data-icon]').forEach((el) => (el.innerHTML = icon(el.dataset.icon, el.class
 
 const code = decodeURIComponent(location.pathname.split('/').filter(Boolean).pop() || '').toLowerCase();
 let data = null;
+let hallCount = null;
 
 async function load() {
   const res = await fetch(`/api/public/class/${encodeURIComponent(code)}`).catch(() => null);
@@ -25,6 +27,8 @@ function render() {
   const now = Date.now();
   document.title = `${data.name} — расписание`;
   $('#cl-content').classList.remove('hidden');
+  // в зале занято столько кресел, сколько людей сейчас в уроке; обивка — цвета класса
+  if (hallCount !== data.live) mountHall($('#hall'), { people: (hallCount = data.live) });
   $('#class-hero').style.setProperty('--c', data.color);
   $('#cl-name').textContent = data.name;
   $('#cl-teacher').textContent = data.teacher ? `Преподаватель: ${data.teacher}` : 'Класс';
@@ -34,8 +38,8 @@ function render() {
   const current = list.find((o) => status(o, now) === 'live');
   const next = list.find((o) => status(o, now) === 'next');
   let st;
-  if (data.live) st = `<span class="dot-live"></span>Урок идёт — сейчас в уроке ${data.live} чел.`;
-  else if (current) st = `<span class="dot-live"></span>Урок начинается — ${esc(current.topic || 'заходите')}`;
+  if (data.live) st = `<span class="dot-live"></span>Урок идёт, в зале ${data.live} чел.`;
+  else if (current) st = `<span class="dot-live"></span>Урок начинается: ${esc(current.topic || 'заходите')}`;
   else if (next) st = `Следующее занятие ${untilText(next, now)}`;
   else st = 'В ближайшие две недели занятий нет';
   $('#cl-status').innerHTML = st;

@@ -55,8 +55,7 @@ export function icon(name, size = 20, extra = '') {
   return `<svg class="ic ${extra}" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${P[name] || ''}</svg>`;
 }
 
-let logoN = 0;
+// Знак: буква «А», которая читается как кресло в зале, — спинка, сиденье и ножки.
 export function logo() {
-  const id = `lg${++logoN}`;
-  return `<svg class="logo-mark" viewBox="0 0 32 32" aria-hidden="true"><defs><linearGradient id="${id}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#6d6af5"/><stop offset="1" stop-color="#9b6cf2"/></linearGradient></defs><rect width="32" height="32" rx="9" fill="url(#${id})"/><path d="M16 8 6.5 12.5 16 17l9.5-4.5Z" fill="#fff"/><path d="M10 15v4.2c3.3 2.6 8.7 2.6 12 0V15l-6 2.9Z" fill="#fff" opacity=".85"/></svg>`;
+  return `<svg class="logo-mark" viewBox="0 0 32 32" aria-hidden="true"><path class="lm-chair" d="M4 29V14C4 6.500 8.500 3 16 3s12 3.500 12 11v15h-6v-5H10v5Z"/><path class="lm-pad" d="M10 18v-3.500C10 10.500 12 9 16 9s6 1.500 6 5.500V18Z"/></svg>`;
 }

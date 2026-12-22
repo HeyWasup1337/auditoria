@@ -1,19 +1,21 @@
 // Кабинет преподавателя: классы и расписание.
 import { icon, logo } from './icons.js';
-import { $, $$, esc, initials, copyText, toast, setHTML, setText, net, watchPublicOrigin } from './util.js';
+import { $, $$, esc, initials, PALETTE, copyText, toast, setHTML, setText, net, watchPublicOrigin } from './util.js';
 import { show, hide, isShown, nudge } from './motion.js';
+import { seatPlan } from './hall.js';
 import { loadRecordings, recordingsHTML, wirePlayer } from './recs.js';
 import {
   occurrences, status, startOfDay, startOfWeek, addDays, hm, timeRange, dayLabel, untilText,
   dateShort, toInputs, fromInputs, WEEKDAYS, DAY, MIN,
 } from './schedule.js';
 
-const COLORS = ['#5b57f0', '#0ea5e9', '#10b981', '#f59e0b', '#ef4444', '#8b5cf6', '#ec4899', '#14b8a6'];
+const COLORS = PALETTE;
 const S = { user: null, classes: [], lessons: [], weekStart: startOfWeek(Date.now()), sig: '', today: [], weekOcc: [] };
 
 $$('[data-logo]').forEach((el) => (el.outerHTML = logo()));
-$$('[data-icon]').forEach((el) => (el.innerHTML = icon(el.dataset.icon, el.classList.contains('onb-ic') ? 28 : 18)));
+$$('[data-icon]').forEach((el) => (el.innerHTML = icon(el.dataset.icon, 18)));
 $$('[data-close]').forEach((el) => (el.innerHTML = icon('x', 18)));
+$('#onb-plan').innerHTML = seatPlan([], { label: 'Пустой зал' });
 $('#week-prev').innerHTML = icon('arrowRight', 18, 'flip');
 $('#week-next').innerHTML = icon('arrowRight', 18);
 $('#add-class-mini').innerHTML = icon('plus', 18);
@@ -70,6 +72,7 @@ async function load() {
   $('#user-name').textContent = user.name;
   $('#user-avatar').textContent = initials(user.name);
   $('#app-main').classList.remove('hidden');
+  document.body.classList.add('ready');
   render();
 }
 
@@ -88,6 +91,7 @@ async function refreshLive() {
 
 function render() {
   renderHero();
+  renderNow();
   renderToday();
   renderWeek();
   renderClasses();
@@ -113,6 +117,25 @@ function renderHero() {
   setText($('#today-summary'), text);
 }
 
+// ================= Ближайший урок =================
+function renderNow() {
+  const now = Date.now();
+  const o = occurrences(S.lessons, now, now + 30 * DAY).find((x) => status(x, now) !== 'past');
+  const c = o && classById(o.classId);
+  const el = $('#now-card');
+  el.classList.toggle('hidden', !c);
+  if (!c) return;
+  const live = status(o, now) === 'live';
+  el.style.setProperty('--c', c.color);
+  setHTML(el, `<div class="now-info">
+      <p class="now-when">${live ? (c.live ? 'Урок идёт' : 'Пора начинать') : `Следующий урок ${untilText(o, now)}`}</p>
+      <h2>${esc(o.topic || c.name)}</h2>
+      <p class="now-class">${o.topic ? `${esc(c.name)}, ` : ''}${timeRange(o)}</p>
+      <a class="btn btn-primary btn-lg" href="${roomLink(c)}">Начать урок</a>
+    </div>
+    <div class="now-plan">${seatPlan([], { count: c.live, color: c.color, label: `Сейчас в уроке: ${c.live}` })}<span>${c.live ? `В зале ${c.live}` : 'В зале пока никого'}</span></div>`);
+}
+
 // ================= Сегодня =================
 function renderToday() {
   const now = Date.now();
@@ -129,7 +152,7 @@ function renderToday() {
     const st = status(o, now);
     return `<li class="today-item ${st}" data-occ="${i}">
       <div class="ti-time"><b>${hm(o.at)}</b><span>${hm(o.end)}</span></div>
-      <span class="ti-bar" style="background:${c?.color}"></span>
+      <span class="ti-bar" style="--c:${c?.color}"></span>
       <div class="ti-info">
         <b>${esc(c?.name || 'Класс')}</b>
         <span>${esc(o.topic || 'Без темы')}</span>
@@ -152,7 +175,7 @@ function renderWeek() {
   const now = Date.now();
   const occ = occurrences(S.lessons, from, to);
   S.weekOcc = occ;
-  setText($('#week-title'), `${dateShort(from)} — ${dateShort(addDays(from, 6))} ${new Date(addDays(from, 6)).getFullYear()}`);
+  setText($('#week-title'), `${dateShort(from)} – ${dateShort(addDays(from, 6))} ${new Date(addDays(from, 6)).getFullYear()}`);
   $('#week-today').classList.toggle('hidden', from === startOfWeek(now));
   const days = [];
   for (let i = 0; i < 7; i++) {
@@ -206,18 +229,17 @@ function renderClasses() {
     const next = upcoming.find((o) => o.classId === c.id);
     return `<li class="class-item" style="--c:${c.color}">
       <div class="ci-top">
-        <span class="ci-dot"></span>
         <b class="ci-name">${esc(c.name)}</b>
         ${c.live ? `<span class="pill live">в уроке ${c.live}</span>` : ''}
         <button class="icon-btn ci-edit" data-edit="${c.id}" title="Изменить класс">${icon('settings', 16)}</button>
       </div>
-      <p class="ci-next">${next ? `Следующее занятие: ${untilText(next, now)}` : 'Занятий в расписании нет'}</p>
+      <p class="ci-next">${next ? (status(next, now) === 'live' ? 'Занятие идёт сейчас' : `Следующее занятие: ${untilText(next, now)}`) : 'Занятий в расписании нет'}</p>
       <div class="ci-actions">
         <a class="btn btn-primary btn-sm" href="${roomLink(c)}">${icon('cam', 16)}Начать урок</a>
-        <button class="btn btn-soft btn-sm" data-copy="${c.id}">${icon('link', 16)}Ссылка для учеников</button>
-        <button class="btn btn-ghost btn-sm" data-plan="${c.id}">${icon('plus', 16)}Занятие</button>
-        <button class="btn btn-ghost btn-sm" data-att="${c.id}">${icon('journal', 16)}Журнал</button>
-        <button class="btn btn-ghost btn-sm" data-recs="${c.id}">${icon('film', 16)}Записи</button>
+        <button class="btn btn-soft btn-sm" data-copy="${c.id}" title="Скопировать ссылку для учеников">${icon('link', 16)}Ссылка</button>
+        <button class="btn btn-ghost btn-sm" data-plan="${c.id}">+ Занятие</button>
+        <button class="btn btn-ghost btn-sm" data-att="${c.id}">Журнал</button>
+        <button class="btn btn-ghost btn-sm" data-recs="${c.id}">Записи</button>
       </div>
     </li>`;
   }).join('') || '<li class="empty-line">Классов пока нет.</li>');
@@ -435,7 +457,7 @@ function openOcc(o) {
   const c = classById(o.classId);
   $('#occ-class').innerHTML = `<span class="ci-dot" style="--c:${c?.color}"></span>${esc(c?.name || '')}`;
   $('#occ-topic').textContent = o.topic || 'Без темы';
-  $('#occ-when').textContent = `${dayLabel(o.at)}, ${timeRange(o)}${o.weekly ? ' · каждую неделю' : ''}`;
+  $('#occ-when').textContent = `${dayLabel(o.at)}, ${timeRange(o)}${o.weekly ? ', каждую неделю' : ''}`;
   const st = status(o);
   $('#occ-start').href = roomLink(c);
   $('#occ-start').classList.toggle('hidden', st === 'past');

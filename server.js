@@ -27,7 +27,7 @@ app.disable('x-powered-by');
 app.set('trust proxy', true); // за туннелем/прокси правильно определяем https
 app.use(express.json({ limit: '10kb' }));
 // ---------- Поисковики (SEO) ----------
-// Адрес сайта для ссылок в поиске. Для постоянного домена задайте SITE_URL, например https://auditoria.ru
+// Адрес сайта для ссылок в поиске. Для постоянного домена задайте SITE_URL, например https://auditoria.example
 const siteUrl = (req) => (process.env.SITE_URL || `${req.protocol}://${req.get('host')}`).replace(/\/+$/, '');
 const INDEX_HTML = fs.readFileSync(path.join(__dirname, 'public', 'index.html'), 'utf8');
 const sendIndex = (req, res) => res.type('html').send(INDEX_HTML.replaceAll('%SITE%', siteUrl(req)));

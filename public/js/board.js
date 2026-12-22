@@ -3,7 +3,7 @@ import { icon } from './icons.js';
 import { toast } from './util.js';
 
 const AR = 16 / 9;
-const COLORS = ['#1f2333', '#e5484d', '#f59e0b', '#16a34a', '#2563eb', '#8b5cf6', '#ffffff'];
+const COLORS = ['#34143f', '#d3123f', '#ff7a2f', '#1f8f6b', '#2b66d9', '#8a4fd0', '#ffffff'];
 const SIZES = [{ v: 2, label: 'Тонкая' }, { v: 4, label: 'Средняя' }, { v: 8, label: 'Толстая' }];
 const TOOLS = [
   { id: 'pen', icon: 'pencil', title: 'Карандаш', key: 'p' },
@@ -397,7 +397,7 @@ export class Board {
     ta.style.left = `${r.left - wr.left + p[0] * r.width}px`;
     ta.style.top = `${r.top - wr.top + p[1] * r.height}px`;
     ta.style.fontSize = `${fs}px`;
-    ta.style.color = this.color === '#ffffff' ? '#1f2333' : this.color;
+    ta.style.color = this.color === '#ffffff' ? '#34143f' : this.color;
     ta.value = '';
     ta.classList.remove('hidden');
     this.textAt = p;
@@ -438,7 +438,7 @@ export class Board {
 function paintBackground(ctx, W, H) {
   ctx.fillStyle = '#ffffff';
   ctx.fillRect(0, 0, W, H);
-  ctx.strokeStyle = 'rgba(91, 87, 240, 0.07)';
+  ctx.strokeStyle = 'rgba(52, 20, 63, 0.06)';
   ctx.lineWidth = 1;
   const step = W / 40;
   ctx.beginPath();
@@ -499,9 +499,9 @@ function drawStroke(ctx, s, W, H) {
     ctx.stroke();
   } else if (s.tool === 'text') {
     const fs = fontPx(s.size, W);
-    ctx.font = `500 ${fs}px Inter, "Segoe UI", system-ui, sans-serif`;
+    ctx.font = `500 ${fs}px Commissioner, "Segoe UI", system-ui, sans-serif`;
     ctx.textBaseline = 'top';
-    if (s.color === '#ffffff') ctx.fillStyle = '#1f2333';
+    if (s.color === '#ffffff') ctx.fillStyle = '#34143f';
     String(s.text).split('\n').forEach((line, i) => ctx.fillText(line, p[0] * W + 2, p[1] * H + 6 * k + i * fs * 1.25));
   }
   ctx.restore();

@@ -100,7 +100,7 @@ export class LessonRecorder {
   draw() {
     const g = this.g;
     const stage = this.o.stage;
-    g.fillStyle = '#0c0e16';
+    g.fillStyle = '#1c0a22';
     g.fillRect(0, 0, W, H);
     const sr = stage.getBoundingClientRect();
     if (!sr.width || !sr.height) return;
@@ -126,7 +126,7 @@ export class LessonRecorder {
       g.save();
       roundRect(g, x, y, w, h, rad);
       g.clip();
-      g.fillStyle = '#161925';
+      g.fillStyle = '#2c1335';
       g.fillRect(x, y, w, h);
       const v = tile.querySelector('video');
       if (!tile.classList.contains('video-off') && v?.videoWidth) {
@@ -137,20 +137,18 @@ export class LessonRecorder {
         else dw = h * vr;
         g.drawImage(v, x + (w - dw) / 2, y + (h - dh) / 2, dw, dh); // своё видео — без зеркала, как видят другие
       } else {
+        // камера выключена: плитка цвета кресла участника и инициалы
         const av = tile.querySelector('.tile-avatar span');
-        const d = Math.min(w, h) * 0.36;
-        g.fillStyle = av?.style.background || '#5b57f0';
-        g.beginPath();
-        g.arc(x + w / 2, y + h / 2, d / 2, 0, Math.PI * 2);
-        g.fill();
-        g.fillStyle = '#fff';
-        g.font = `700 ${Math.round(d * 0.36)}px "Segoe UI", system-ui, sans-serif`;
+        g.fillStyle = av?.style.background || '#ff7a2f';
+        g.fillRect(x, y, w, h);
+        g.fillStyle = '#34143f';
+        g.font = `800 ${Math.round(Math.min(w, h) * 0.34)}px Commissioner, "Segoe UI", system-ui, sans-serif`;
         g.textAlign = 'center';
         g.textBaseline = 'middle';
         g.fillText(av?.textContent || '', x + w / 2, y + h / 2 + 1);
       }
       if (tile.classList.contains('speaking')) {
-        g.strokeStyle = '#7c79ff';
+        g.strokeStyle = '#ff7a2f';
         g.lineWidth = 4;
         roundRect(g, x + 2, y + 2, w - 4, h - 4, rad);
         g.stroke();
@@ -158,11 +156,11 @@ export class LessonRecorder {
       const name = tile.querySelector('.tile-name')?.textContent.replace(/\s*\(вы\)/, '').trim();
       if (name) {
         const fs = Math.max(11, Math.min(15, h / 14));
-        g.font = `600 ${fs}px "Segoe UI", system-ui, sans-serif`;
+        g.font = `600 ${fs}px Commissioner, "Segoe UI", system-ui, sans-serif`;
         g.textAlign = 'left';
         g.textBaseline = 'middle';
         const tw = Math.min(g.measureText(name).width, w - 30);
-        g.fillStyle = 'rgba(10, 12, 20, .7)';
+        g.fillStyle = 'rgba(28, 10, 34, .78)';
         roundRect(g, x + 8, y + h - fs * 2 - 8, tw + 16, fs * 2, 8);
         g.fill();
         g.fillStyle = '#fff';

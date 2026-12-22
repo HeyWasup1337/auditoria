@@ -6,33 +6,37 @@
   <title>Расписание класса — Аудитория</title>
   <meta name="description" content="Расписание класса и вход в онлайн-урок.">
   <meta name="robots" content="noindex, nofollow">
-  <meta name="theme-color" content="#5b57f0">
+  <meta name="theme-color" content="#34143f">
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="/css/style.css">
   <script type="module" src="/js/class.js"></script>
 </head>
 <body class="landing class-page">
-  <header class="site-header">
-    <a class="brand" href="/"><span data-logo></span><span>Аудитория</span></a>
-  </header>
-  <main class="class-wrap">
-    <div class="spinner" id="cl-loading"></div>
+  <main>
+    <div class="view-center" id="cl-loading"><div class="spinner"></div></div>
 
-    <div class="msg-card hidden" id="cl-notfound">
+    <div class="view-center hidden" id="cl-notfound"><div class="msg-card">
       <div class="msg-card-ic" data-icon="alert"></div>
       <h1>Класс не найден</h1>
       <p>Проверьте ссылку или попросите преподавателя прислать её ещё раз.</p>
       <a class="btn btn-primary" href="/">На главную</a>
-    </div>
+    </div></div>
 
     <div class="hidden" id="cl-content">
-      <section class="class-hero" id="class-hero">
-        <span class="eyebrow-pill" id="cl-teacher"></span>
+      <section class="hall-scene" id="class-hero">
+        <header class="site-header">
+          <a class="brand" href="/"><span data-logo></span><span>Аудитория</span></a>
+          <span class="class-teacher" id="cl-teacher"></span>
+        </header>
+        <div class="screen class-hero">
         <h1 id="cl-name"></h1>
         <div class="class-status" id="cl-status"></div>
-        <a class="btn btn-primary btn-lg" id="cl-join"><span data-icon="cam"></span>Войти в урок</a>
-        <p class="form-note">Сохраните эту страницу в закладки — здесь всегда актуальное расписание.</p>
+        <a class="btn btn-primary btn-lg" id="cl-join">Войти в урок</a>
+        <p class="form-note">Сохраните страницу в закладки: расписание здесь всегда свежее.</p>
+        </div>
+        <div class="hall" id="hall"></div>
       </section>
+      <div class="class-wrap">
       <section class="card class-schedule">
         <div class="card-head"><h2>Ближайшие занятия</h2></div>
         <div id="cl-list"></div>
@@ -41,6 +45,7 @@
         <div class="card-head"><h2>Записи уроков</h2></div>
         <div id="cl-recs"></div>
       </section>
+      </div>
     </div>
   </main>
 </body>

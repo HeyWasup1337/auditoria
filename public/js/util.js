@@ -11,7 +11,8 @@ export function initials(name) {
   return (parts.slice(0, 2).map((w) => w[0]).join('') || '?').toUpperCase();
 }
 
-const PALETTE = ['#6366f1', '#0ea5e9', '#10b981', '#f59e0b', '#ef4444', '#8b5cf6', '#ec4899', '#14b8a6', '#f97316', '#3b82f6'];
+// Обивка кресел: светлые тона, на всех читается тёмный текст
+export const PALETTE = ['#ff7a2f', '#7dbef5', '#7fd6b4', '#ff9eb5', '#b9a0f5', '#b5d56a', '#f0776a', '#e3c79d'];
 export function colorFor(key) {
   let h = 0;
   for (const c of String(key)) h = (h * 31 + c.charCodeAt(0)) | 0;
