@@ -1,19 +1,20 @@
 // Интерактивная доска: общий холст 16:9, координаты нормированы (0..1), синхронизация через сервер.
+import { t } from './i18n.js';
 import { icon } from './icons.js';
 import { toast } from './util.js';
 
 const AR = 16 / 9;
 const COLORS = ['#34143f', '#d3123f', '#ff7a2f', '#1f8f6b', '#2b66d9', '#8a4fd0', '#ffffff'];
-const SIZES = [{ v: 2, label: 'Тонкая' }, { v: 4, label: 'Средняя' }, { v: 8, label: 'Толстая' }];
+const SIZES = [{ v: 2, label: t('Тонкая') }, { v: 4, label: t('Средняя') }, { v: 8, label: t('Толстая') }];
 const TOOLS = [
-  { id: 'pen', icon: 'pencil', title: 'Карандаш', key: 'p' },
-  { id: 'hl', icon: 'highlighter', title: 'Маркер', key: 'm' },
-  { id: 'line', icon: 'line', title: 'Линия', key: 'l' },
-  { id: 'arrow', icon: 'arrow', title: 'Стрелка', key: 'a' },
-  { id: 'rect', icon: 'square', title: 'Прямоугольник', key: 'r' },
-  { id: 'ellipse', icon: 'circle', title: 'Овал', key: 'o' },
-  { id: 'text', icon: 'type', title: 'Текст', key: 't' },
-  { id: 'eraser', icon: 'eraser', title: 'Ластик', key: 'e' },
+  { id: 'pen', icon: 'pencil', title: t('Карандаш'), key: 'p' },
+  { id: 'hl', icon: 'highlighter', title: t('Маркер'), key: 'm' },
+  { id: 'line', icon: 'line', title: t('Линия'), key: 'l' },
+  { id: 'arrow', icon: 'arrow', title: t('Стрелка'), key: 'a' },
+  { id: 'rect', icon: 'square', title: t('Прямоугольник'), key: 'r' },
+  { id: 'ellipse', icon: 'circle', title: t('Овал'), key: 'o' },
+  { id: 'text', icon: 'type', title: t('Текст'), key: 't' },
+  { id: 'eraser', icon: 'eraser', title: t('Ластик'), key: 'e' },
 ];
 const SHAPES = new Set(['line', 'arrow', 'rect', 'ellipse']);
 const uid = () => Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4);
@@ -79,19 +80,19 @@ export class Board {
       <div class="board-toolbar">
         <div class="bt-group">${TOOLS.map((t) => `<button class="bt" data-tool="${t.id}" title="${t.title}">${icon(t.icon, 18)}</button>`).join('')}</div>
         <div class="bt-sep"></div>
-        <div class="bt-group colors">${COLORS.map((c) => `<button class="swatch" data-color="${c}" title="Цвет" style="--c:${c}"></button>`).join('')}</div>
+        <div class="bt-group colors">${COLORS.map((c) => `<button class="swatch" data-color="${c}" title="${t('Цвет')}" style="--c:${c}"></button>`).join('')}</div>
         <div class="bt-sep"></div>
-        <div class="bt-group">${SIZES.map((s) => `<button class="bt size" data-size="${s.v}" title="${s.label} линия"><span style="--d:${s.v * 1.6 + 2}px"></span></button>`).join('')}</div>
+        <div class="bt-group">${SIZES.map((s) => `<button class="bt size" data-size="${s.v}" title="${s.label} ${t('линия')}"><span style="--d:${s.v * 1.6 + 2}px"></span></button>`).join('')}</div>
         <div class="bt-sep"></div>
         <div class="bt-group">
-          <button class="bt" data-act="undo" title="Отменить (Ctrl+Z)">${icon('undo', 18)}</button>
-          <button class="bt host-only" data-act="clear" title="Очистить доску">${icon('trash', 18)}</button>
-          <button class="bt" data-act="download" title="Сохранить картинкой">${icon('download', 18)}</button>
+          <button class="bt" data-act="undo" title="${t('Отменить (Ctrl+Z)')}">${icon('undo', 18)}</button>
+          <button class="bt host-only" data-act="clear" title="${t('Очистить доску')}">${icon('trash', 18)}</button>
+          <button class="bt" data-act="download" title="${t('Сохранить картинкой')}">${icon('download', 18)}</button>
         </div>
       </div>
       <div class="board-canvas-wrap">
         <canvas></canvas>
-        <textarea class="board-text hidden" rows="1" placeholder="Текст…"></textarea>
+        <textarea class="board-text hidden" rows="1" placeholder="${t('Текст…')}"></textarea>
         <div class="board-status"></div>
       </div>`;
     this.root.addEventListener('click', (e) => {
@@ -127,8 +128,8 @@ export class Board {
     r.dataset.mode = this.tool;
     const st = r.querySelector('.board-status');
     st.innerHTML = host
-      ? `<button class="board-allow${this.allowAll ? ' on' : ''}" data-act="allow">${icon(this.allowAll ? 'users' : 'lock', 15)}${this.allowAll ? 'Рисуют все' : 'Рисует только преподаватель'}</button>`
-      : `<span>${icon(can ? 'pencil' : 'lock', 15)}${can ? 'Преподаватель разрешил рисовать' : 'Доску ведёт преподаватель'}</span>`;
+      ? `<button class="board-allow${this.allowAll ? ' on' : ''}" data-act="allow">${icon(this.allowAll ? 'users' : 'lock', 15)}${this.allowAll ? t('Рисуют все') : t('Рисует только преподаватель')}</button>`
+      : `<span>${icon(can ? 'pencil' : 'lock', 15)}${can ? t('Преподаватель разрешил рисовать') : t('Доску ведёт преподаватель')}</span>`;
   }
 
   setAllow(v) {
@@ -192,7 +193,7 @@ export class Board {
 
   clearAll() {
     if (!this.api.isHost() || !this.strokes.length) return;
-    if (!confirm('Очистить доску у всех участников?')) return;
+    if (!confirm(t('Очистить доску у всех участников?'))) return;
     this.api.emit('board:clear');
     this.onRemote('clear');
   }
@@ -211,7 +212,7 @@ export class Board {
     this.paint(ctx, 1920, 1080);
     const a = document.createElement('a');
     a.href = c.toDataURL('image/png');
-    a.download = `Доска — ${this.api.title() || 'урок'}.png`;
+    a.download = t('Доска — {0}.png', this.api.title() || t('урок'));
     a.click();
   }
 
@@ -296,7 +297,7 @@ export class Board {
     c.addEventListener('pointerdown', (e) => {
       if (e.button !== 0 && e.pointerType === 'mouse') return;
       if (!this.api.canDraw()) {
-        toast('Сейчас рисовать может только преподаватель', { iconName: 'lock' });
+        toast(t('Сейчас рисовать может только преподаватель'), { iconName: 'lock' });
         return;
       }
       e.preventDefault();

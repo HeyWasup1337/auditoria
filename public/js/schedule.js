@@ -1,7 +1,8 @@
 // Общие функции расписания: развёртка повторяющихся занятий и форматирование дат.
+import { t, lang, locale } from './i18n.js';
 export const MIN = 60e3;
 export const DAY = 864e5;
-export const WEEKDAYS = ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс'];
+export const WEEKDAYS = [t('Пн'), t('Вт'), t('Ср'), t('Чт'), t('Пт'), t('Сб'), t('Вс')];
 
 /** Все занятия (с учётом еженедельных повторов и отмен) в промежутке [from, to). */
 export function occurrences(series, from, to) {
@@ -52,30 +53,32 @@ export function addDays(ts, n) {
   return d.getTime();
 }
 
-export const hm = (ts) => new Date(ts).toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' });
+export const hm = (ts) => new Date(ts).toLocaleTimeString(locale, { hour: '2-digit', minute: '2-digit' });
 export const timeRange = (o) => `${hm(o.at)}–${hm(o.end)}`;
 
 export function dayLabel(ts, now = Date.now()) {
   const diff = Math.round((startOfDay(ts) - startOfDay(now)) / DAY);
-  if (diff === 0) return 'Сегодня';
-  if (diff === 1) return 'Завтра';
-  if (diff === -1) return 'Вчера';
-  return new Date(ts).toLocaleDateString('ru-RU', { weekday: 'long', day: 'numeric', month: 'long' });
+  if (diff === 0) return t('Сегодня');
+  if (diff === 1) return t('Завтра');
+  if (diff === -1) return t('Вчера');
+  return new Date(ts).toLocaleDateString(locale, { weekday: 'long', day: 'numeric', month: 'long' });
 }
 
 export function untilText(o, now = Date.now()) {
   const m = Math.round((o.at - now) / MIN);
-  if (m <= 0) return 'идёт сейчас';
-  if (m < 60) return `через ${m} мин`;
+  if (m <= 0) return t('идёт сейчас');
+  if (m < 60) return t('через {0} мин', m);
   if (m < 24 * 60) {
     const h = Math.floor(m / 60), mm = m % 60;
-    return `через ${h} ч${mm ? ` ${mm} мин` : ''}`;
+    return mm ? t('через {0} ч {1} мин', h, mm) : t('через {0} ч', h);
   }
-  return `${dayLabel(o.at, now).toLowerCase()}, ${hm(o.at)}`;
+  const day = dayLabel(o.at, now);
+  // по-английски дни недели и месяцы пишутся с большой буквы, «tomorrow» — с маленькой
+  return `${lang === 'ru' || day === t('Завтра') ? day.toLowerCase() : day}, ${hm(o.at)}`;
 }
 
 /** «12 декабря» для заголовков */
-export const dateShort = (ts) => new Date(ts).toLocaleDateString('ru-RU', { day: 'numeric', month: 'long' });
+export const dateShort = (ts) => new Date(ts).toLocaleDateString(locale, { day: 'numeric', month: 'long' });
 
 /** Значения для <input type=date> и <input type=time> */
 export function toInputs(ts) {

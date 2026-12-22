@@ -159,7 +159,9 @@ h3, h4 { font-weight: 750; }
 .site-nav { display: flex; gap: 28px; margin-left: auto; }
 .site-nav a { color: #e5d8ee; text-decoration: none; font-weight: 600; font-size: 15px; }
 .site-nav a:hover { color: #fff; text-decoration: underline; }
-.site-header > .btn:last-child:nth-child(2), .class-teacher { margin-left: auto; }
+.brand + .lang-switch, .class-teacher { margin-left: auto; }
+.lang-switch { color: #e5d8ee; text-decoration: underline; text-decoration-color: rgba(229, 216, 238, .4); text-underline-offset: 4px; font-weight: 600; font-size: 15px; padding: 8px 0; }
+.lang-switch:hover { color: #fff; text-decoration-color: currentColor; }
 .class-teacher { color: #e5d8ee; font-size: 15px; }
 .screen {
   position: relative; z-index: 2; width: min(1080px, calc(100% - 40px)); margin: 8px auto 0; color: var(--ink);
@@ -270,7 +272,8 @@ h3, h4 { font-weight: 750; }
 /* ================= Лобби ================= */
 .room-page { min-height: 100vh; }
 .lobby { min-height: 100vh; display: flex; flex-direction: column; }
-.lobby-header { padding: 20px 28px; }
+.lobby-header { padding: 20px 28px; display: flex; align-items: center; }
+.lobby-header .lang-switch { color: var(--plum); text-decoration-color: currentColor; }
 .lobby-body { flex: 1; display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(310px, .8fr); gap: 64px; align-items: center; max-width: 1240px; width: 100%; margin: 0 auto; padding: 10px 28px 48px; }
 .preview { position: relative; aspect-ratio: 16/9; border-radius: 48px 48px 8px 8px; overflow: hidden; background: var(--plum); }
 .preview video { width: 100%; height: 100%; object-fit: cover; transform: scaleX(-1); display: block; }
@@ -825,7 +828,7 @@ body[data-view=room] #toasts { bottom: 116px; }
 @media (max-width: 680px) {
   .site-nav { display: none; }
   .site-header { padding: 14px 18px; gap: 12px; }
-  .header-cta { margin-left: auto; }
+  .site-nav + .lang-switch { margin-left: auto; }
   .screen { width: calc(100% - 24px); padding: 26px 20px 28px; }
   .hero h1 { font-size: 37px; }
   .lead { font-size: 16.5px; margin-top: 14px; }

@@ -1,3 +1,4 @@
+import { t, locale } from './i18n.js';
 import { icon } from './icons.js';
 import { flip, calm } from './motion.js';
 
@@ -23,7 +24,7 @@ export function linkify(text) {
   return esc(text).replace(/(https?:\/\/[^\s<]+[^\s<.,;:!?)\]'"])/g, '<a href="$1" target="_blank" rel="noopener noreferrer">$1</a>');
 }
 
-export const fmtTime = (ts) => new Date(ts).toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' });
+export const fmtTime = (ts) => new Date(ts).toLocaleTimeString(locale, { hour: '2-digit', minute: '2-digit' });
 
 export function fmtDuration(ms) {
   const s = Math.max(0, Math.floor(ms / 1000));
@@ -34,7 +35,8 @@ export function fmtDuration(ms) {
 
 export function fmtSize(bytes) {
   const mb = (bytes || 0) / 1048576;
-  return mb >= 1000 ? `${(mb / 1024).toFixed(1).replace('.', ',')} ГБ` : `${Math.max(0.1, mb).toFixed(mb < 10 ? 1 : 0).replace('.', ',')} МБ`;
+  const num = (v, digits) => v.toLocaleString(locale, { minimumFractionDigits: digits, maximumFractionDigits: digits });
+  return mb >= 1000 ? `${num(mb / 1024, 1)} ${t('ГБ')}` : `${num(Math.max(0.1, mb), mb < 10 ? 1 : 0)} ${t('МБ')}`;
 }
 
 // Перерисовываем только если содержимое правда изменилось — меньше работы для браузера.

@@ -1,4 +1,5 @@
 // Публичная страница класса: расписание и вход в урок для учеников.
+import { t } from './i18n.js';
 import { icon, logo } from './icons.js';
 import { $, $$, esc, setHTML } from './util.js';
 import { mountHall } from './hall.js';
@@ -25,28 +26,28 @@ async function load() {
 
 function render() {
   const now = Date.now();
-  document.title = `${data.name} — расписание`;
+  document.title = t('{0} — расписание', data.name);
   $('#cl-content').classList.remove('hidden');
   // в зале занято столько кресел, сколько людей сейчас в уроке; обивка — цвета класса
   if (hallCount !== data.live) mountHall($('#hall'), { people: (hallCount = data.live) });
   $('#class-hero').style.setProperty('--c', data.color);
   $('#cl-name').textContent = data.name;
-  $('#cl-teacher').textContent = data.teacher ? `Преподаватель: ${data.teacher}` : 'Класс';
+  $('#cl-teacher').textContent = data.teacher ? t('Преподаватель: {0}', data.teacher) : t('Класс');
   $('#cl-join').href = `/r/${data.roomCode}`;
 
   const list = occurrences(data.lessons, startOfDay(now), now + 14 * DAY).filter((o) => status(o, now) !== 'past');
   const current = list.find((o) => status(o, now) === 'live');
   const next = list.find((o) => status(o, now) === 'next');
   let st;
-  if (data.live) st = `<span class="dot-live"></span>Урок идёт, в зале ${data.live} чел.`;
-  else if (current) st = `<span class="dot-live"></span>Урок начинается: ${esc(current.topic || 'заходите')}`;
-  else if (next) st = `Следующее занятие ${untilText(next, now)}`;
-  else st = 'В ближайшие две недели занятий нет';
+  if (data.live) st = `<span class="dot-live"></span>${t('Урок идёт, в зале {0} чел.', data.live)}`;
+  else if (current) st = `<span class="dot-live"></span>${t('Урок начинается: {0}', esc(current.topic || t('заходите')))}`;
+  else if (next) st = t('Следующее занятие {0}', untilText(next, now));
+  else st = t('В ближайшие две недели занятий нет');
   $('#cl-status').innerHTML = st;
   $('#cl-status').classList.toggle('is-live', !!(data.live || current));
 
   if (!list.length) {
-    $('#cl-list').innerHTML = '<p class="empty-line">Преподаватель пока не добавил занятия в расписание.</p>';
+    $('#cl-list').innerHTML = `<p class="empty-line">${t('Преподаватель пока не добавил занятия в расписание.')}</p>`;
     return;
   }
   const groups = new Map();
@@ -60,8 +61,8 @@ function render() {
       <h3>${dayLabel(day, now)}</h3>
       ${items.map((o) => `<div class="sched-item ${status(o, now)}">
         <span class="sched-time">${timeRange(o)}</span>
-        <span class="sched-topic">${esc(o.topic || 'Занятие')}</span>
-        ${status(o, now) === 'live' ? `<a class="btn btn-primary btn-sm" href="/r/${data.roomCode}">Войти</a>` : ''}
+        <span class="sched-topic">${esc(o.topic || t('Занятие'))}</span>
+        ${status(o, now) === 'live' ? `<a class="btn btn-primary btn-sm" href="/r/${data.roomCode}">${t('Войти')}</a>` : ''}
       </div>`).join('')}
     </div>`).join('');
 }

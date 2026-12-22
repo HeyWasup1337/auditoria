@@ -1,3 +1,4 @@
+import { t, locale } from './i18n.js';
 import { icon, logo } from './icons.js';
 import { Board } from './board.js';
 import { $, $$, esc, initials, colorFor, linkify, fmtTime, fmtDuration, fmtSize, copyText, toast, setHTML, setText, watchPublicOrigin } from './util.js';
@@ -52,6 +53,9 @@ const S = {
 
 const camLive = () => S.cam && !!S.videoTrack && S.videoTrack.readyState === 'live';
 const currentVideoTrack = () => S.screenTrack || (camLive() ? S.videoTrack : null);
+
+// Группы называет сервер («Группа 2»), а показываем их на языке участника
+const groupLabel = (name) => (name || '').replace(/^Группа (\d+)$/, (_, n) => t('Группа {0}', n));
 
 // ================= Общие элементы =================
 $$('[data-logo]').forEach((el) => (el.outerHTML = logo()));
@@ -115,7 +119,7 @@ function showMediaWarning(text) {
 async function acquireInitial() {
   if (!navigator.mediaDevices?.getUserMedia) {
     S.mic = S.cam = false;
-    showMediaWarning('Браузер не даёт доступ к камере и микрофону на этом адресе. Откройте сайт через https:// или localhost.');
+    showMediaWarning(t('Браузер не даёт доступ к камере и микрофону на этом адресе. Откройте сайт через https:// или localhost.'));
     return;
   }
   try {
@@ -129,11 +133,11 @@ async function acquireInitial() {
   if (!S.audioTrack) S.mic = false;
   if (!S.videoTrack) S.cam = false;
   if (!S.audioTrack && !S.videoTrack) {
-    showMediaWarning('Нет доступа к камере и микрофону. Разрешите доступ (значок замка в адресной строке) и обновите страницу. Войти можно и без них.');
+    showMediaWarning(t('Нет доступа к камере и микрофону. Разрешите доступ (значок замка в адресной строке) и обновите страницу. Войти можно и без них.'));
   } else if (!S.videoTrack) {
-    showMediaWarning('Камера не найдена или занята другой программой. Вы войдёте с микрофоном.');
+    showMediaWarning(t('Камера не найдена или занята другой программой. Вы войдёте с микрофоном.'));
   } else if (!S.audioTrack) {
-    showMediaWarning('Микрофон не найден или доступ к нему запрещён.');
+    showMediaWarning(t('Микрофон не найден или доступ к нему запрещён.'));
   }
 }
 
@@ -141,7 +145,7 @@ async function setMic(on) {
   if (on && (!S.audioTrack || S.audioTrack.readyState === 'ended')) {
     S.audioTrack = await getTrack('audio', S.devices.audio);
     if (!S.audioTrack) {
-      toast('Не удалось включить микрофон — проверьте разрешения браузера', { kind: 'error' });
+      toast(t('Не удалось включить микрофон — проверьте разрешения браузера'), { kind: 'error' });
       on = false;
     } else if (S.joined) {
       await updateSenders('audio');
@@ -159,7 +163,7 @@ async function setCam(on) {
   if (on) {
     if (!S.videoTrack || S.videoTrack.readyState === 'ended') S.videoTrack = await getTrack('video', S.devices.video);
     if (!S.videoTrack) {
-      toast('Не удалось включить камеру — возможно, она занята другой программой', { kind: 'error' });
+      toast(t('Не удалось включить камеру — возможно, она занята другой программой'), { kind: 'error' });
       on = false;
     }
   } else {
@@ -186,7 +190,7 @@ async function toggleScreen() {
   S.screenTrack = track;
   await updateSenders('video');
   afterLocalChange();
-  toast('Вы показываете экран. Чтобы остановить — нажмите «Экран» ещё раз', { iconName: 'screen' });
+  toast(t('Вы показываете экран. Чтобы остановить — нажмите «Экран» ещё раз'), { iconName: 'screen' });
 }
 
 async function stopScreen() {
@@ -314,16 +318,16 @@ async function initLobby() {
     return showView('notfound');
   }
   S.title = info.title;
-  document.title = `${info.title} — Аудитория`;
+  document.title = t('{0} — Аудитория', info.title);
   $('#lobby-title').textContent = info.title;
   $('#lobby-code').textContent = code;
   $('#lobby-people').textContent = info.count
-    ? `Сейчас в уроке: ${info.names.join(', ')}${info.count > info.names.length ? ` и ещё ${info.count - info.names.length}` : ''}`
-    : 'В уроке пока никого нет';
+    ? t('Сейчас в уроке: {0}', info.names.join(', ')) + (info.count > info.names.length ? t(' и ещё {0}', info.count - info.names.length) : '')
+    : t('В уроке пока никого нет');
   setHTML($('#lobby-plan'), seatPlan(Array.from({ length: info.count }, (_, i) => {
     const name = info.names[i];
     return name ? { label: initials(name), title: name, color: colorFor(name) } : { color: 'var(--tangerine)' };
-  }), { label: `Сейчас в уроке: ${info.count}` }));
+  }), { label: t('Сейчас в уроке: {0}', info.count) }));
   const isHost = !!localStorage.getItem(`host:${code}`) || info.isOwner;
   $('#host-hint').classList.toggle('hidden', !isHost);
   $('#name').value = info.userName || localStorage.getItem('name') || '';
@@ -362,8 +366,8 @@ async function fillDevices(prefix = 'sel') {
   const fill = (sel, devs, current) => {
     const el = $(sel);
     el.innerHTML = devs.length
-      ? devs.map((d, i) => `<option value="${esc(d.deviceId)}">${esc(d.label || `Устройство ${i + 1}`)}</option>`).join('')
-      : '<option value="">Не найдено</option>';
+      ? devs.map((d, i) => `<option value="${esc(d.deviceId)}">${esc(d.label || t('Устройство {0}', i + 1))}</option>`).join('')
+      : `<option value="">${t('Не найдено')}</option>`;
     if (current && devs.some((d) => d.deviceId === current)) el.value = current;
     el.disabled = !devs.length;
   };
@@ -384,7 +388,7 @@ async function changeMic(id) {
   if (S.audioTrack) S.audioTrack.enabled = S.mic;
   else {
     S.mic = false;
-    toast('Не удалось включить этот микрофон', { kind: 'error' });
+    toast(t('Не удалось включить этот микрофон'), { kind: 'error' });
   }
   monitorAudio('self', S.audioTrack);
   if (S.joined) await updateSenders('audio');
@@ -399,7 +403,7 @@ async function changeCam(id) {
   S.videoTrack = await getTrack('video', id, true);
   if (!S.videoTrack) {
     S.cam = false;
-    toast('Не удалось включить эту камеру — возможно, она занята', { kind: 'error' });
+    toast(t('Не удалось включить эту камеру — возможно, она занята'), { kind: 'error' });
   }
   if (S.joined) await updateSenders('video');
   afterLocalChange();
@@ -431,7 +435,7 @@ $('#set-lite').addEventListener('change', (e) => {
   setLite(e.target.checked);
   S.videoTrack?.applyConstraints(captureSize()).catch(() => {});
   scheduleTune();
-  toast(lite ? 'Экономный режим включён: меньше нагрузка на устройство' : 'Экономный режим выключен', { iconName: 'settings' });
+  toast(lite ? t('Экономный режим включён: меньше нагрузка на устройство') : t('Экономный режим выключен'), { iconName: 'settings' });
 });
 $$('.modal [data-close].icon-btn').forEach((b) => (b.innerHTML = icon('x', 18)));
 $('#settings-modal').addEventListener('click', (e) => {
@@ -449,7 +453,7 @@ $('#rejoin-btn').addEventListener('click', () => location.reload());
 // ================= Вход в урок =================
 function joinRequest() {
   return new Promise((resolve) => {
-    const timer = setTimeout(() => resolve({ ok: false, error: 'Сервер не отвечает' }), 10000);
+    const timer = setTimeout(() => resolve({ ok: false, error: t('Сервер не отвечает') }), 10000);
     S.socket.emit('join', {
       code,
       name: S.name,
@@ -479,16 +483,16 @@ async function enterRoom() {
   ensureAudioCtx();
   const btn = $('#join-btn');
   btn.disabled = true;
-  btn.textContent = 'Подключаемся…';
+  btn.textContent = t('Подключаемся…');
 
   connectSocket();
   const res = await joinRequest();
   if (!res?.ok) {
-    toast(res?.error || 'Не удалось войти в урок', { kind: 'error' });
+    toast(t(res?.error || 'Не удалось войти в урок', ...(res?.args || [])), { kind: 'error' });
     S.socket.disconnect();
     S.socket = null;
     btn.disabled = false;
-    btn.textContent = 'Войти в урок';
+    btn.textContent = t('Войти в урок');
     return;
   }
   S.joined = true;
@@ -539,9 +543,9 @@ function connectSocket() {
     if (!S.joined) return;
     const res = await joinRequest();
     $('#conn-banner').classList.add('hidden');
-    if (!res?.ok) return leave(res?.error || 'Связь с уроком потеряна');
+    if (!res?.ok) return leave(t(res?.error || 'Связь с уроком потеряна', ...(res?.args || [])));
     setupRoom(res);
-    toast('Связь восстановлена', { kind: 'success', iconName: 'check' });
+    toast(t('Связь восстановлена'), { kind: 'success', iconName: 'check' });
   });
 
   socket.on('disconnect', (reason) => {
@@ -554,13 +558,13 @@ function connectSocket() {
 
   socket.on('peer-joined', (p, moved) => {
     relayout(() => addPeer(p, false));
-    if (!moved) toast(`${p.name} — в уроке`, { iconName: 'users' });
+    if (!moved) toast(t('{0} — в уроке', p.name), { iconName: 'users' });
     renderPeople();
   });
 
   socket.on('peer-left', (id, moved) => {
     const p = S.peers.get(id);
-    if (p && !moved) toast(`${p.info.name} покидает урок`);
+    if (p && !moved) toast(t('{0} покидает урок', p.info.name));
     removePeer(id);
   });
 
@@ -569,8 +573,8 @@ function connectSocket() {
     if (!peer) return;
     const prev = peer.info;
     peer.info = info;
-    if (info.hand && !prev.hand) toast(`${info.name} поднимает руку`, { kind: 'hand', iconName: 'hand', timeout: 6000 });
-    if (info.screen && !prev.screen) toast(`${info.name} показывает экран`, { iconName: 'screen' });
+    if (info.hand && !prev.hand) toast(t('{0} поднимает руку', info.name), { kind: 'hand', iconName: 'hand', timeout: 6000 });
+    if (info.screen && !prev.screen) toast(t('{0} показывает экран', info.name), { iconName: 'screen' });
     updateTile(info.id);
     renderPeople();
     if (info.screen !== prev.screen) relayout();
@@ -584,25 +588,25 @@ function connectSocket() {
   socket.on('force-mute', ({ by }) => {
     if (!S.mic) return;
     setMic(false);
-    toast(`${by} выключает вам микрофон`, { iconName: 'micOff' });
+    toast(t('{0} выключает вам микрофон', by), { iconName: 'micOff' });
   });
 
   socket.on('force-lower-hand', ({ by }) => {
     if (!S.hand) return;
     setHand(false);
-    toast(`${by} опускает вашу руку`);
+    toast(t('{0} опускает вашу руку', by));
   });
 
   for (const t of ['add', 'append', 'set', 'delete', 'clear']) socket.on(`board:${t}`, (d) => board.onRemote(t, d));
   socket.on('board:open', ({ open, by, from }) => {
     S.boardOpen = open;
     setBoardView(open);
-    if (from !== S.self?.id) toast(open ? `${by} открывает доску` : `${by} закрывает доску`, { iconName: 'board' });
+    if (from !== S.self?.id) toast(open ? t('{0} открывает доску', by) : t('{0} закрывает доску', by), { iconName: 'board' });
   });
   socket.on('board:allow', (allow) => {
     S.boardAllow = allow;
     board.setAllow(allow);
-    if (!S.isHost) toast(allow ? 'Теперь вы можете рисовать на доске' : 'Рисовать на доске снова может только преподаватель', { iconName: allow ? 'pencil' : 'lock' });
+    if (!S.isHost) toast(allow ? t('Теперь вы можете рисовать на доске') : t('Рисовать на доске снова может только преподаватель'), { iconName: allow ? 'pencil' : 'lock' });
   });
 
   socket.on('roster', (list) => {
@@ -613,13 +617,13 @@ function connectSocket() {
   socket.on('moved', onMoved);
   socket.on('breakout', onBreakout);
   socket.on('breakout:called', ({ name, group, groupName }) => {
-    toast(`${name} зовёт вас в «${groupName}»`, { kind: 'hand', iconName: 'hand', timeout: 9000 });
+    toast(t('{0} зовёт вас в «{1}»', name, groupLabel(groupName)), { kind: 'hand', iconName: 'hand', timeout: 9000 });
     const bar = $('#breakout-bar .bo-actions');
     if (bar && S.group !== group && !bar.querySelector(`[data-go="${group}"]`)) {
       const btn = document.createElement('button');
       btn.className = 'btn btn-primary btn-sm';
       btn.dataset.go = group;
-      btn.textContent = `Перейти в «${groupName}»`;
+      btn.textContent = t('Перейти в «{0}»', groupLabel(groupName));
       btn.onclick = () => S.socket.emit('breakout:move', { id: S.self.id, group });
       bar.prepend(btn);
     }
@@ -633,11 +637,11 @@ function connectSocket() {
       if (!r) recMine = false;
       return;
     }
-    if (r && !was) toast(`${r.by} начинает запись урока`, { iconName: 'rec' });
-    else if (!r && was) toast('Запись урока остановлена', { iconName: 'rec' });
+    if (r && !was) toast(t('{0} начинает запись урока', r.by), { iconName: 'rec' });
+    else if (!r && was) toast(t('Запись урока остановлена'), { iconName: 'rec' });
   });
 
-  socket.on('removed', ({ by }) => leave(`${by} удаляет вас из урока`));
+  socket.on('removed', ({ by }) => leave(t('{0} удаляет вас из урока', by)));
 }
 
 function leave(message) {
@@ -650,8 +654,8 @@ function leave(message) {
   S.socket = null;
   for (const t of [S.audioTrack, S.videoTrack, S.screenTrack]) t?.stop();
   for (const id of [...meters.keys()]) unmonitor(id);
-  $('#left-msg').textContent = message || 'Вы вышли из урока';
-  $('#left-time').textContent = `Вы были на уроке ${fmtDuration(Date.now() - S.startedAt)}`;
+  $('#left-msg').textContent = message || t('Вы вышли из урока');
+  $('#left-time').textContent = t('Вы были на уроке {0}', fmtDuration(Date.now() - S.startedAt));
   showView('left');
 }
 
@@ -814,8 +818,8 @@ function createTile(id) {
     <div class="tile-avatar"><span></span></div>
     <div class="tile-hand">${icon('hand', 24)}</div>
     <div class="tile-label"><span class="tile-mic"></span><span class="tile-name"></span></div>
-    <button class="tile-pin" title="Закрепить на весь экран">${icon('pin', 16)}</button>
-    <div class="tile-connecting"><div class="spinner sm"></div>Подключение…</div>`;
+    <button class="tile-pin" title="${t('Закрепить на весь экран')}">${icon('pin', 16)}</button>
+    <div class="tile-connecting"><div class="spinner sm"></div>${t('Подключение…')}</div>`;
   el.querySelector('.tile-pin').addEventListener('click', (e) => {
     e.stopPropagation();
     togglePin(id);
@@ -843,7 +847,7 @@ function updateTile(id) {
     av.parentElement.style.setProperty('--c', colorFor(p.name));
   }
   setHTML(el.querySelector('.tile-name'),
-    `${p.host ? `<span class="host-ic" title="Преподаватель">${icon('cap', 14)}</span>` : ''}${esc(p.name)}${id === 'self' ? ' <i>(вы)</i>' : ''}${p.screen ? ' <i>· экран</i>' : ''}`);
+    `${p.host ? `<span class="host-ic" title="${t('Преподаватель')}">${icon('cap', 14)}</span>` : ''}${esc(p.name)}${id === 'self' ? ` <i>${t('(вы)')}</i>` : ''}${p.screen ? ` <i>${t('· экран')}</i>` : ''}`);
   setIcon(el.querySelector('.tile-mic'), p.mic ? 'mic' : 'micOff', 14);
 }
 
@@ -953,23 +957,23 @@ function renderControls() {
   const lm = $('#lb-mic'), lc = $('#lb-cam');
   setIcon(lm, S.mic ? 'mic' : 'micOff');
   lm.classList.toggle('off', !S.mic);
-  lm.title = S.mic ? 'Выключить микрофон' : 'Включить микрофон';
+  lm.title = S.mic ? t('Выключить микрофон') : t('Включить микрофон');
   setIcon(lc, camLive() ? 'cam' : 'camOff');
   lc.classList.toggle('off', !camLive());
-  lc.title = camLive() ? 'Выключить камеру' : 'Включить камеру';
+  lc.title = camLive() ? t('Выключить камеру') : t('Включить камеру');
   // урок
   setCtrl('#c-mic', S.mic ? 'mic' : 'micOff', { off: !S.mic });
   setCtrl('#c-cam', camLive() ? 'cam' : 'camOff', { off: !camLive() });
-  setCtrl('#c-screen', 'screen', { active: !!S.screenTrack, label: S.screenTrack ? 'Остановить' : 'Экран' });
-  setCtrl('#c-board', 'board', { active: S.boardView, label: S.boardView && S.isHost ? 'Закрыть' : 'Доска' });
+  setCtrl('#c-screen', 'screen', { active: !!S.screenTrack, label: S.screenTrack ? t('Остановить') : t('Экран') });
+  setCtrl('#c-board', 'board', { active: S.boardView, label: S.boardView && S.isHost ? t('Закрыть') : t('Доска') });
   setCtrl('#c-settings', 'settings');
   setCtrl('#c-poll', 'poll');
   setCtrl('#c-groups', 'groups', { active: !!S.breakout });
   $('#c-poll').classList.toggle('hidden', !S.isHost);
   $('#c-groups').classList.toggle('hidden', !S.isHost);
-  setCtrl('#c-rec', REC ? 'stop' : 'rec', { active: !!REC, label: REC ? 'Стоп' : 'Запись' });
+  setCtrl('#c-rec', REC ? 'stop' : 'rec', { active: !!REC, label: REC ? t('Стоп') : t('Запись') });
   $('#c-rec').classList.toggle('hidden', !S.isHost || !canRecord());
-  setCtrl('#c-hand', 'hand', { active: S.hand, label: S.hand ? 'Опустить' : 'Рука' });
+  setCtrl('#c-hand', 'hand', { active: S.hand, label: S.hand ? t('Опустить') : t('Рука') });
   setCtrl('#c-react', 'smile');
   setCtrl('#c-leave', 'leave');
   setCtrl('#c-chat', 'chat', { active: S.panel === 'chat' });
@@ -1060,14 +1064,14 @@ $('#invite-btn').addEventListener('click', (e) => {
 });
 $$('[data-copy]').forEach((b) => b.addEventListener('click', async () => {
   await copyText($(`#${b.dataset.copy}`).value);
-  b.textContent = 'Скопировано';
-  setTimeout(() => (b.textContent = 'Копировать'), 1600);
+  b.textContent = t('Скопировано');
+  setTimeout(() => (b.textContent = t('Копировать')), 1600);
 }));
 $('#empty-copy').addEventListener('click', () => copyInvite());
 
 async function copyInvite() {
   const ok = await copyText(inviteLink);
-  toast(ok ? 'Ссылка на урок скопирована' : inviteLink, { kind: ok ? 'success' : 'info', iconName: 'link' });
+  toast(ok ? t('Ссылка на урок скопирована') : inviteLink, { kind: ok ? 'success' : 'info', iconName: 'link' });
 }
 
 // ---- Реакции ----
@@ -1113,7 +1117,7 @@ function renderMsg(m, fresh = false) {
   el.className = `msg${mine ? ' mine' : ''}${grouped ? ' grouped' : ''}${fresh ? ' new' : ''}`;
   el.innerHTML = `${grouped ? '' : `<div class="msg-head">
       <span class="msg-avatar" style="background:${colorFor(m.name)}">${esc(initials(m.name))}</span>
-      <span class="msg-name">${esc(m.name)}</span>${m.host ? '<span class="host-pill">преподаватель</span>' : ''}
+      <span class="msg-name">${esc(m.name)}</span>${m.host ? `<span class="host-pill">${t('преподаватель')}</span>` : ''}
       <span class="msg-time">${fmtTime(m.ts)}</span></div>`}
     <div class="msg-text">${linkify(m.text)}</div>`;
   list.append(el);
@@ -1178,13 +1182,13 @@ function renderPeople() {
   ha.classList.toggle('hidden', !S.isHost);
   if (S.isHost) {
     setHTML(ha, `
-      <button class="btn btn-soft btn-sm" data-act="mute-all">${icon('micOff', 16)}Выключить микрофоны всем</button>
-      ${hands ? `<button class="btn btn-soft btn-sm" data-act="lower-all">${icon('handDown', 16)}Опустить все руки</button>` : ''}`);
+      <button class="btn btn-soft btn-sm" data-act="mute-all">${icon('micOff', 16)}${t('Выключить микрофоны всем')}</button>
+      ${hands ? `<button class="btn btn-soft btn-sm" data-act="lower-all">${icon('handDown', 16)}${t('Опустить все руки')}</button>` : ''}`);
   }
 
   setHTML($('#people-plan'), seatPlan(all.map((p) => ({
     label: initials(p.name), title: p.name, color: colorFor(p.name), hand: p.hand, me: p.isMe, host: p.host,
-  })), { label: `План зала: ${count} чел.` }));
+  })), { label: t('План зала: {0} чел.', count) }));
 
   let lastGroup;
   setHTML($('#people-list'), all.map((p) => {
@@ -1192,23 +1196,23 @@ function renderPeople() {
     let header = '';
     if (S.breakout && p.group !== lastGroup) {
       lastGroup = p.group;
-      header = `<li class="people-group">${esc(p.group ? groups.find((g) => g.id === p.group)?.name || '' : 'Общий зал')}</li>`;
+      header = `<li class="people-group">${esc(p.group ? groupLabel(groups.find((g) => g.id === p.group)?.name) : t('Общий зал'))}</li>`;
     }
     return `${header}<li class="person${p.hand ? ' has-hand' : ''}">
       <span class="p-avatar" style="background:${colorFor(p.name)}">${esc(initials(p.name))}</span>
       <div class="p-info">
-        <span class="p-name">${esc(p.name)}${p.isMe ? ' <i>(вы)</i>' : ''}</span>
-        <span class="p-role">${p.host ? 'Преподаватель' : 'Участник'}${p.screen ? ' · показывает экран' : ''}</span>
+        <span class="p-name">${esc(p.name)}${p.isMe ? ` <i>${t('(вы)')}</i>` : ''}</span>
+        <span class="p-role">${p.host ? t('Преподаватель') : t('Участник')}${p.screen ? t(' · показывает экран') : ''}</span>
       </div>
       <div class="p-state">
-        ${p.hand ? `<span class="p-hand" title="Поднята рука">${icon('hand', 16)}</span>` : ''}
-        <span class="p-ic${p.cam ? '' : ' off'}" title="${p.cam ? 'Камера включена' : 'Камера выключена'}">${icon(p.cam ? 'cam' : 'camOff', 16)}</span>
-        <span class="p-ic${p.mic ? '' : ' off'}" title="${p.mic ? 'Микрофон включён' : 'Микрофон выключен'}">${icon(p.mic ? 'mic' : 'micOff', 16)}</span>
+        ${p.hand ? `<span class="p-hand" title="${t('Поднята рука')}">${icon('hand', 16)}</span>` : ''}
+        <span class="p-ic${p.cam ? '' : ' off'}" title="${p.cam ? t('Камера включена') : t('Камера выключена')}">${icon(p.cam ? 'cam' : 'camOff', 16)}</span>
+        <span class="p-ic${p.mic ? '' : ' off'}" title="${p.mic ? t('Микрофон включён') : t('Микрофон выключен')}">${icon(p.mic ? 'mic' : 'micOff', 16)}</span>
       </div>
       ${manage ? `<div class="p-actions">
-        ${p.hand ? `<button class="icon-btn" data-act="lower" data-id="${p.id}" title="Опустить руку">${icon('handDown', 16)}</button>` : ''}
-        ${p.mic ? `<button class="icon-btn" data-act="mute" data-id="${p.id}" title="Выключить микрофон">${icon('micOff', 16)}</button>` : ''}
-        ${!p.host ? `<button class="icon-btn danger" data-act="remove" data-id="${p.id}" title="Удалить из урока">${icon('userX', 16)}</button>` : ''}
+        ${p.hand ? `<button class="icon-btn" data-act="lower" data-id="${p.id}" title="${t('Опустить руку')}">${icon('handDown', 16)}</button>` : ''}
+        ${p.mic ? `<button class="icon-btn" data-act="mute" data-id="${p.id}" title="${t('Выключить микрофон')}">${icon('micOff', 16)}</button>` : ''}
+        ${!p.host ? `<button class="icon-btn danger" data-act="remove" data-id="${p.id}" title="${t('Удалить из урока')}">${icon('userX', 16)}</button>` : ''}
       </div>` : ''}
     </li>`;
   }).join(''));
@@ -1220,7 +1224,7 @@ $('[data-pane="people"]').addEventListener('click', (e) => {
   const { act, id } = b.dataset;
   if (act === 'mute-all') {
     S.socket.emit('host:mute', 'all');
-    toast('Микрофоны участников выключены', { iconName: 'micOff' });
+    toast(t('Микрофоны участников выключены'), { iconName: 'micOff' });
   } else if (act === 'lower-all') {
     S.socket.emit('host:lower-hand', 'all');
   } else if (act === 'mute') {
@@ -1229,7 +1233,7 @@ $('[data-pane="people"]').addEventListener('click', (e) => {
     S.socket.emit('host:lower-hand', id);
   } else if (act === 'remove') {
     const name = S.roster.find((p) => p.id === id)?.name;
-    if (confirm(`Удалить участника «${name}» из урока?`)) S.socket.emit('host:remove', id);
+    if (confirm(t('Удалить участника «{0}» из урока?', name))) S.socket.emit('host:remove', id);
   }
 });
 
@@ -1257,9 +1261,9 @@ function addPollOption(value = '') {
   const row = document.createElement('div');
   row.className = 'poll-opt-row';
   row.innerHTML = `
-    <label class="poll-correct" title="Правильный ответ"><input type="radio" name="correct" value="${i}"${i === 0 ? ' checked' : ''}><span>${icon('check', 14)}</span></label>
-    <input class="poll-opt" maxlength="120" placeholder="Вариант ${i + 1}" value="${esc(value)}">
-    <button type="button" class="icon-btn" data-remove-opt title="Убрать вариант">${icon('x', 16)}</button>`;
+    <label class="poll-correct" title="${t('Правильный ответ')}"><input type="radio" name="correct" value="${i}"${i === 0 ? ' checked' : ''}><span>${icon('check', 14)}</span></label>
+    <input class="poll-opt" maxlength="120" placeholder="${t('Вариант {0}', i + 1)}" value="${esc(value)}">
+    <button type="button" class="icon-btn" data-remove-opt title="${t('Убрать вариант')}">${icon('x', 16)}</button>`;
   box.append(row);
   syncPollForm();
 }
@@ -1269,7 +1273,7 @@ function syncPollForm() {
   const rows = $$('#poll-options .poll-opt-row');
   rows.forEach((r, i) => {
     r.querySelector('input[type=radio]').value = i;
-    r.querySelector('.poll-opt').placeholder = `Вариант ${i + 1}`;
+    r.querySelector('.poll-opt').placeholder = t('Вариант {0}', i + 1);
     r.querySelector('[data-remove-opt]').classList.toggle('invisible', rows.length <= 2);
   });
   $('#poll-add').classList.toggle('hidden', rows.length >= 6);
@@ -1294,9 +1298,9 @@ $('#poll-form').addEventListener('submit', (e) => {
   const filled = options.filter(Boolean);
   const err = $('#poll-error');
   if (!f.question.value.trim()) {
-    err.textContent = 'Напишите вопрос';
+    err.textContent = t('Напишите вопрос');
   } else if (filled.length < 2) {
-    err.textContent = 'Нужно хотя бы два варианта ответа';
+    err.textContent = t('Нужно хотя бы два варианта ответа');
   } else {
     err.textContent = '';
   }
@@ -1305,7 +1309,7 @@ $('#poll-form').addEventListener('submit', (e) => {
   const checked = Number(f.querySelector('input[name=correct]:checked')?.value ?? 0);
   const correct = options.slice(0, checked + 1).filter(Boolean).length - 1;
   if (f.quiz.checked && !options[checked]) {
-    err.textContent = 'Отметьте правильный ответ среди заполненных вариантов';
+    err.textContent = t('Отметьте правильный ответ среди заполненных вариантов');
     return err.classList.remove('hidden');
   }
   S.socket.emit('poll:create', { question: f.question.value.trim(), options: filled, quiz: f.quiz.checked, correct, showLive: f.showLive.checked });
@@ -1321,7 +1325,7 @@ function onPoll(poll) {
   if (!prev || prev.id !== poll.id) {
     pollHiddenId = null;
     pollCard.classList.remove('min');
-    if (!S.isHost && poll.status === 'open') toast(poll.quiz ? 'Преподаватель начал тест' : 'Преподаватель начал опрос', { iconName: 'poll' });
+    if (!S.isHost && poll.status === 'open') toast(poll.quiz ? t('Преподаватель начал тест') : t('Преподаватель начал опрос'), { iconName: 'poll' });
   } else if (prev.status === 'open' && poll.status === 'closed') {
     pollHiddenId = null; // показываем итоги
     pollCard.classList.remove('min');
@@ -1341,17 +1345,17 @@ function renderPoll() {
   const closed = p.status === 'closed';
   const showResults = !!p.counts;
   const total = p.counts ? p.counts.reduce((a, b) => a + b, 0) : 0;
-  const kind = p.quiz ? 'Тест' : 'Опрос';
+  const kind = p.quiz ? t('Тест') : t('Опрос');
   let footer = '';
   if (S.isHost) {
-    footer = `<div class="poll-foot"><span>Ответили ${p.total} из ${p.eligible}</span>
-      ${closed ? '<button class="btn btn-soft btn-sm" data-poll="new">Новый опрос</button>' : '<button class="btn btn-primary btn-sm" data-poll="close">Завершить</button>'}</div>`;
+    footer = `<div class="poll-foot"><span>${t('Ответили {0} из {1}', p.total, p.eligible)}</span>
+      ${closed ? `<button class="btn btn-soft btn-sm" data-poll="new">${t('Новый опрос')}</button>` : `<button class="btn btn-primary btn-sm" data-poll="close">${t('Завершить')}</button>`}</div>`;
   } else if (!closed) {
-    footer = `<div class="poll-foot"><span>${p.mine === null ? 'Выберите один вариант' : 'Ответ принят — его можно изменить до конца опроса'}</span></div>`;
+    footer = `<div class="poll-foot"><span>${p.mine === null ? t('Выберите один вариант') : t('Ответ принят — его можно изменить до конца опроса')}</span></div>`;
   } else if (p.quiz && p.mine !== null) {
-    footer = `<div class="poll-foot verdict ${p.mine === p.correct ? 'ok' : 'bad'}">${p.mine === p.correct ? 'Верно! 🎉' : 'Неверно — правильный ответ отмечен зелёным'}</div>`;
+    footer = `<div class="poll-foot verdict ${p.mine === p.correct ? 'ok' : 'bad'}">${p.mine === p.correct ? t('Верно! 🎉') : t('Неверно — правильный ответ отмечен зелёным')}</div>`;
   } else {
-    footer = '<div class="poll-foot"><span>Опрос завершён</span></div>';
+    footer = `<div class="poll-foot"><span>${t('Опрос завершён')}</span></div>`;
   }
   const key = `${p.id}|${p.status}|${S.isHost}|${showResults}|${p.options.length}`;
   const fresh = pollCard._key !== key;
@@ -1359,9 +1363,9 @@ function renderPoll() {
     pollCard._key = key;
     pollCard.innerHTML = `
     <div class="poll-head">
-      <span class="poll-kind">${icon('poll', 15)}${kind}${closed ? ' · итоги' : ''}</span>
-      <button class="icon-btn" data-poll="min" title="Свернуть">${icon('minus', 16)}</button>
-      <button class="icon-btn" data-poll="hide" title="Скрыть">${icon('x', 16)}</button>
+      <span class="poll-kind">${icon('poll', 15)}${kind}${closed ? t(' · итоги') : ''}</span>
+      <button class="icon-btn" data-poll="min" title="${t('Свернуть')}">${icon('minus', 16)}</button>
+      <button class="icon-btn" data-poll="hide" title="${t('Скрыть')}">${icon('x', 16)}</button>
     </div>
     <div class="poll-body">
       <h4>${esc(p.question)}</h4>
@@ -1440,45 +1444,45 @@ function renderBreakoutModal() {
   const st = students();
   if (!S.breakout) {
     for (const p of st) if (!(p.id in bAssign) || bAssign[p.id] >= bCount) bAssign[p.id] = Math.floor(Math.random() * bCount);
-    const opts = (sel) => Array.from({ length: bCount }, (_, i) => `<option value="${i}"${i === sel ? ' selected' : ''}>Группа ${i + 1}</option>`).join('');
+    const opts = (sel) => Array.from({ length: bCount }, (_, i) => `<option value="${i}"${i === sel ? ' selected' : ''}>${t('Группа {0}', i + 1)}</option>`).join('');
     box.innerHTML = `
       <div class="bo-row">
-        <label class="set-field"><span>Сколько групп</span>
+        <label class="set-field"><span>${t('Сколько групп')}</span>
           <div class="stepper"><button type="button" data-b="dec">−</button><b>${bCount}</b><button type="button" data-b="inc">+</button></div>
         </label>
-        <label class="set-field"><span>Время работы</span>
+        <label class="set-field"><span>${t('Время работы')}</span>
           <select id="bo-minutes">
-            <option value="0">Без ограничения</option><option value="5">5 минут</option><option value="10" selected>10 минут</option>
-            <option value="15">15 минут</option><option value="20">20 минут</option><option value="30">30 минут</option>
+            <option value="0">${t('Без ограничения')}</option><option value="5">${t('5 минут')}</option><option value="10" selected>${t('10 минут')}</option>
+            <option value="15">${t('15 минут')}</option><option value="20">${t('20 минут')}</option><option value="30">${t('30 минут')}</option>
           </select>
         </label>
       </div>
-      <div class="bo-list-head"><span>Участники (${st.length})</span><button type="button" class="btn btn-dark btn-sm" data-b="shuffle">${icon('repeat', 15)}Перемешать</button></div>
+      <div class="bo-list-head"><span>${t('Участники ({0})', st.length)}</span><button type="button" class="btn btn-dark btn-sm" data-b="shuffle">${icon('repeat', 15)}${t('Перемешать')}</button></div>
       ${st.length ? `<ul class="bo-list">${st.map((p) => `<li><span class="p-avatar sm" style="background:${colorFor(p.name)}">${esc(initials(p.name))}</span><span class="bo-name">${esc(p.name)}</span>
         <select data-assign="${p.id}">${opts(bAssign[p.id])}</select></li>`).join('')}</ul>`
-        : '<p class="set-hint">Пока в уроке нет учеников — разделить некого.</p>'}
-      <p class="set-hint">Видео и звук будут только внутри группы. Чат остаётся общим. Вы сможете заходить в любую группу.</p>
-      <div class="modal-foot"><button class="btn btn-primary" data-b="start" ${st.length ? '' : 'disabled'}>${icon('groups', 16)}Начать работу в группах</button></div>`;
+        : `<p class="set-hint">${t('Пока в уроке нет учеников — разделить некого.')}</p>`}
+      <p class="set-hint">${t('Видео и звук будут только внутри группы. Чат остаётся общим. Вы сможете заходить в любую группу.')}</p>
+      <div class="modal-foot"><button class="btn btn-primary" data-b="start" ${st.length ? '' : 'disabled'}>${icon('groups', 16)}${t('Начать работу в группах')}</button></div>`;
     return;
   }
   const groups = S.breakout.groups;
   const all = rosterAll();
-  const gOpts = (sel) => `<option value=""${!sel ? ' selected' : ''}>Общий зал</option>` + groups.map((g) => `<option value="${g.id}"${g.id === sel ? ' selected' : ''}>${esc(g.name)}</option>`).join('');
+  const gOpts = (sel) => `<option value=""${!sel ? ' selected' : ''}>${t('Общий зал')}</option>` + groups.map((g) => `<option value="${g.id}"${g.id === sel ? ' selected' : ''}>${esc(groupLabel(g.name))}</option>`).join('');
   const section = (g) => {
     const members = all.filter((p) => (p.group || null) === (g?.id || null));
     const mineHere = (S.group || null) === (g?.id || null);
     return `<div class="bo-group${mineHere ? ' here' : ''}">
-      <div class="bo-group-head"><b>${esc(g ? g.name : 'Общий зал')}</b><span>${members.length} чел.</span>
-        ${mineHere ? '<span class="pill-dark">вы здесь</span>' : `<button class="btn btn-dark btn-sm" data-b="go" data-g="${g?.id || ''}">Перейти</button>`}</div>
+      <div class="bo-group-head"><b>${esc(g ? groupLabel(g.name) : t('Общий зал'))}</b><span>${t('{0} чел.', members.length)}</span>
+        ${mineHere ? `<span class="pill-dark">${t('вы здесь')}</span>` : `<button class="btn btn-dark btn-sm" data-b="go" data-g="${g?.id || ''}">${t('Перейти')}</button>`}</div>
       <ul class="bo-list">${members.map((p) => `<li><span class="p-avatar sm" style="background:${colorFor(p.name)}">${esc(initials(p.name))}</span>
-        <span class="bo-name">${esc(p.name)}${p.isMe ? ' <i>(вы)</i>' : ''}</span>
-        ${p.host ? '' : `<select data-move="${p.id}">${gOpts(p.group)}</select>`}</li>`).join('') || '<li class="bo-empty">Никого</li>'}</ul>
+        <span class="bo-name">${esc(p.name)}${p.isMe ? ` <i>${t('(вы)')}</i>` : ''}</span>
+        ${p.host ? '' : `<select data-move="${p.id}">${gOpts(p.group)}</select>`}</li>`).join('') || `<li class="bo-empty">${t('Никого')}</li>`}</ul>
     </div>`;
   };
   box.innerHTML = `
-    <p class="set-hint">${S.breakout.endsAt ? `Осталось ${fmtDuration(S.breakout.endsAt - Date.now())}. ` : ''}Можно перемещать участников между группами.</p>
+    <p class="set-hint">${S.breakout.endsAt ? t('Осталось {0}. ', fmtDuration(S.breakout.endsAt - Date.now())) : ''}${t('Можно перемещать участников между группами.')}</p>
     <div class="bo-groups">${[null, ...groups].map(section).join('')}</div>
-    <div class="modal-foot"><button class="btn btn-danger" data-b="end">Завершить и вернуть всех в общий зал</button></div>`;
+    <div class="modal-foot"><button class="btn btn-danger" data-b="end">${t('Завершить и вернуть всех в общий зал')}</button></div>`;
 }
 
 $('#breakout-modal').addEventListener('click', (e) => {
@@ -1522,16 +1526,16 @@ function onMoved({ group, groupName, participants }) {
     for (const p of participants) addPeer(p, true);
     renderBreakoutBar();
   }, { stagger: 40 });
-  if (group) toast(`Вы в группе: ${groupName}`, { iconName: 'groups' });
-  else if (S.breakout || !S.isHost) toast('Вы в общем зале', { iconName: 'groups' });
+  if (group) toast(t('Вы в группе: {0}', groupLabel(groupName)), { iconName: 'groups' });
+  else if (S.breakout || !S.isHost) toast(t('Вы в общем зале'), { iconName: 'groups' });
   renderPeople();
 }
 
 function onBreakout(b) {
   const was = !!S.breakout;
   S.breakout = b;
-  if (!b && was) toast('Работа в группах завершена — все снова в общем зале', { iconName: 'groups' });
-  if (b && !was && S.isHost) toast('Группы созданы. Откройте «Группы», чтобы перейти в любую из них', { iconName: 'groups' });
+  if (!b && was) toast(t('Работа в группах завершена — все снова в общем зале'), { iconName: 'groups' });
+  if (b && !was && S.isHost) toast(t('Группы созданы. Откройте «Группы», чтобы перейти в любую из них'), { iconName: 'groups' });
   relayout(() => renderBreakoutBar());
   renderControls();
   renderPeople();
@@ -1550,12 +1554,12 @@ function renderBreakoutBar() {
   const left = b.endsAt ? `<span class="bo-timer">${icon('clock', 15)}<span id="bo-left">${fmtDuration(b.endsAt - Date.now())}</span></span>` : '';
   let actions = '';
   if (S.isHost) {
-    actions = `${g ? '<button class="btn btn-dark btn-sm" data-bar="main">Вернуться в общий зал</button>' : ''}
-      <button class="btn btn-dark btn-sm" data-bar="manage">Группы</button>`;
+    actions = `${g ? `<button class="btn btn-dark btn-sm" data-bar="main">${t('Вернуться в общий зал')}</button>` : ''}
+      <button class="btn btn-dark btn-sm" data-bar="manage">${t('Группы')}</button>`;
   } else if (g) {
-    actions = '<button class="btn btn-dark btn-sm" data-bar="call">✋ Позвать преподавателя</button>';
+    actions = `<button class="btn btn-dark btn-sm" data-bar="call">${t('✋ Позвать преподавателя')}</button>`;
   }
-  bar.innerHTML = `<span class="bo-where">${icon('groups', 16)}<b>${g ? esc(g.name) : 'Общий зал'}</b>${g ? '' : ' · идёт работа в группах'}</span>${left}<span class="bo-actions">${actions}</span>`;
+  bar.innerHTML = `<span class="bo-where">${icon('groups', 16)}<b>${g ? esc(groupLabel(g.name)) : t('Общий зал')}</b>${g ? '' : t(' · идёт работа в группах')}</span>${left}<span class="bo-actions">${actions}</span>`;
   show(bar);
 }
 
@@ -1567,7 +1571,7 @@ $('#breakout-bar').addEventListener('click', (e) => {
   else if (a === 'main') S.socket.emit('breakout:move', { id: S.self.id, group: null });
   else if (a === 'call') {
     S.socket.emit('breakout:call');
-    toast('Преподаватель получил приглашение в вашу группу', { kind: 'success', iconName: 'check' });
+    toast(t('Преподаватель получил приглашение в вашу группу'), { kind: 'success', iconName: 'check' });
     b.disabled = true;
     setTimeout(() => (b.disabled = false), 15000);
   }
@@ -1598,7 +1602,7 @@ function syncRecAudio() {
 
 async function startRecording() {
   if (!canRecord()) {
-    toast('Этот браузер не умеет записывать видео. Откройте урок в Chrome, Edge или Яндекс Браузере', { kind: 'error' });
+    toast(t('Этот браузер не умеет записывать видео. Откройте урок в Chrome, Edge или Яндекс Браузере'), { kind: 'error' });
     return;
   }
   const btn = $('#c-rec');
@@ -1608,7 +1612,7 @@ async function startRecording() {
   btn.disabled = false;
   if (!res?.ok) {
     recMine = false;
-    return toast(res?.error || 'Не удалось начать запись', { kind: 'error' });
+    return toast(t(res?.error || 'Не удалось начать запись', ...(res?.args || [])), { kind: 'error' });
   }
   const rec = { id: res.id, token: res.token, seq: 0, queue: Promise.resolve(), failed: false };
   rec.r = new LessonRecorder({
@@ -1627,11 +1631,11 @@ async function startRecording() {
   } catch (e) {
     console.warn('recorder', e);
     S.socket.emit('rec:stop');
-    return toast('Не удалось начать запись в этом браузере', { kind: 'error' });
+    return toast(t('Не удалось начать запись в этом браузере'), { kind: 'error' });
   }
   REC = rec;
   renderControls();
-  toast('Запись урока началась. Все участники видят значок «Запись»', { iconName: 'rec' });
+  toast(t('Запись урока началась. Все участники видят значок записи'), { iconName: 'rec' });
 }
 
 function stopRecording() {
@@ -1642,7 +1646,7 @@ function stopRecording() {
   rec.durationMs = rec.r.duration;
   rec.r.stop();
   renderControls();
-  if (S.joined) toast('Сохраняем запись…', { iconName: 'rec' });
+  if (S.joined) toast(t('Сохраняем запись…'), { iconName: 'rec' });
 }
 
 async function uploadChunk(rec, seq, blob) {
@@ -1656,7 +1660,7 @@ async function uploadChunk(rec, seq, blob) {
   }
   if (!rec.failed) {
     rec.failed = true;
-    toast('Часть записи не удалось сохранить — проверьте, что программа на компьютере запущена', { kind: 'error', timeout: 9000 });
+    toast(t('Часть записи не удалось сохранить — проверьте, что программа на компьютере запущена'), { kind: 'error', timeout: 9000 });
   }
 }
 
@@ -1673,7 +1677,7 @@ async function finishRecording(rec) {
     closePopovers();
     show($('#rec-modal'));
   } catch {
-    toast('Не удалось сохранить запись', { kind: 'error' });
+    toast(t('Не удалось сохранить запись'), { kind: 'error' });
   }
 }
 
@@ -1694,7 +1698,7 @@ setInterval(() => {
   if (S.rec) setText($('#rec-time'), fmtDuration(Date.now() - S.rec.start));
   if (!S.joined) return;
   setText($('#room-timer'), fmtDuration(Date.now() - S.startedAt));
-  setText($('#clock'), new Date().toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' }));
+  setText($('#clock'), new Date().toLocaleTimeString(locale, { hour: '2-digit', minute: '2-digit' }));
 }, 1000);
 
 window.addEventListener('beforeunload', (e) => {

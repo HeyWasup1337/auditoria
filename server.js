@@ -10,6 +10,7 @@ const { Store } = require('./lib/store');
 const { createAccounts } = require('./lib/accounts');
 const { createRecordings } = require('./lib/recordings');
 const { createTunnel } = require('./lib/tunnel');
+const { tr, langOf, sendPage } = require('./lib/i18n');
 
 const PORT = Number(process.env.PORT) || 3000;
 const MAX_PARTICIPANTS = 16; // связь «каждый с каждым» комфортна примерно до 12–16 человек
@@ -29,9 +30,7 @@ app.use(express.json({ limit: '10kb' }));
 // ---------- Поисковики (SEO) ----------
 // Адрес сайта для ссылок в поиске. Для постоянного домена задайте SITE_URL, например https://auditoria.example
 const siteUrl = (req) => (process.env.SITE_URL || `${req.protocol}://${req.get('host')}`).replace(/\/+$/, '');
-const INDEX_HTML = fs.readFileSync(path.join(__dirname, 'public', 'index.html'), 'utf8');
-const sendIndex = (req, res) => res.type('html').send(INDEX_HTML.replaceAll('%SITE%', siteUrl(req)));
-app.get(['/', '/index.html', '/index'], sendIndex);
+app.get(['/', '/index.html', '/index'], (req, res) => sendPage(req, res, 'index.html', { SITE: siteUrl(req) }));
 app.get('/robots.txt', (req, res) => res.type('text/plain').send([
   'User-agent: *',
   'Allow: /$',
@@ -47,11 +46,26 @@ app.get('/robots.txt', (req, res) => res.type('text/plain').send([
 ].join('\n')));
 const BUILD_DATE = new Date(fs.statSync(path.join(__dirname, 'public', 'index.html')).mtimeMs).toISOString().slice(0, 10);
 app.get('/sitemap.xml', (req, res) => res.type('application/xml').send(
-  `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n  <url><loc>${siteUrl(req)}/</loc><lastmod>${BUILD_DATE}</lastmod><changefreq>monthly</changefreq><priority>1.0</priority></url>\n</urlset>\n`));
+  `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${['en', 'ru'].map((lang) =>
+    `  <url><loc>${siteUrl(req)}/?lang=${lang}</loc><lastmod>${BUILD_DATE}</lastmod><changefreq>monthly</changefreq><priority>1.0</priority></url>\n`).join('')}</urlset>\n`));
 // личные страницы и данные не попадают в поиск
 app.use(['/api', '/rec', '/r', '/s', '/app', '/login'], (_req, res, next) => {
   res.setHeader('X-Robots-Tag', 'noindex, nofollow');
   next();
+});
+
+// ---------- Страницы ----------
+// Стоят до статики: каждая страница собирается на языке посетителя
+const page = (file) => (req, res) => sendPage(req, res, file);
+app.get(['/r/:code', '/room', '/room.html'], page('room.html'));
+app.get(['/s/:code', '/class', '/class.html'], page('class.html'));
+app.get(['/login', '/login.html'], page('login.html'));
+app.get(['/app', '/app.html'], page('app.html'));
+const MANIFEST = JSON.parse(fs.readFileSync(path.join(__dirname, 'public', 'site.webmanifest'), 'utf8'));
+app.get('/site.webmanifest', (req, res) => {
+  const lang = langOf(req.headers);
+  res.vary('Accept-Language').vary('Cookie').type('application/manifest+json')
+    .send(JSON.stringify({ ...MANIFEST, lang, name: tr(MANIFEST.name, lang), short_name: tr(MANIFEST.short_name, lang) }));
 });
 
 app.use(express.static(path.join(__dirname, 'public'), { extensions: ['html'], index: false }));
@@ -126,7 +140,7 @@ app.get('/api/public-url', (_req, res) => res.json(tunnel.state));
 
 app.post('/api/rooms', (req, res) => {
   const user = accounts.userFromCookie(req.headers.cookie);
-  const room = createRoom(clean(req.body?.title, 80) || 'Онлайн-урок', user?.id || null);
+  const room = createRoom(clean(req.body?.title, 80) || tr('Онлайн-урок', langOf(req.headers)), user?.id || null);
   res.json({ code: room.code, hostKey: room.hostKey, title: room.title });
 });
 
@@ -146,12 +160,6 @@ app.get('/api/rooms/:code', (req, res) => {
     max: MAX_PARTICIPANTS,
   });
 });
-
-const page = (file) => (_req, res) => res.sendFile(path.join(__dirname, 'public', file));
-app.get('/r/:code', page('room.html'));
-app.get('/s/:code', page('class.html'));
-app.get('/login', page('login.html'));
-app.get('/app', page('app.html'));
 
 // ---------- Комнаты в реальном времени ----------
 const publicInfo = (p) => ({ id: p.id, name: p.name, host: p.host, mic: p.mic, cam: p.cam, hand: p.hand, screen: p.screen, joinedAt: p.joinedAt, group: p.group });
@@ -268,11 +276,11 @@ io.on('connection', (socket) => {
     const r = rooms.get(normCode(data?.code));
     if (!r) return ack({ ok: false, error: 'Урок не найден' });
     if (r.participants.size >= MAX_PARTICIPANTS) {
-      return ack({ ok: false, error: `В уроке уже ${MAX_PARTICIPANTS} участников — это максимум` });
+      return ack({ ok: false, error: 'В уроке уже {0} участников — это максимум', args: [MAX_PARTICIPANTS] });
     }
     me = {
       id: socket.id,
-      name: clean(data?.name, 40) || 'Гость',
+      name: clean(data?.name, 40) || tr('Гость', langOf(socket.handshake.headers)),
       host: (typeof data?.hostKey === 'string' && data.hostKey === r.hostKey)
         || (!!r.ownerId && accounts.userFromCookie(socket.handshake.headers.cookie)?.id === r.ownerId),
       mic: !!data?.mic,
@@ -496,7 +504,7 @@ io.on('connection', (socket) => {
   socket.on('rec:start', (d, ack) => {
     if (typeof ack !== 'function') return;
     if (!me?.host) return ack({ ok: false, error: 'Записывать урок может только преподаватель' });
-    if (room.rec) return ack({ ok: false, error: `Урок уже записывает ${room.rec.byName}` });
+    if (room.rec) return ack({ ok: false, error: 'Урок уже записывает {0}', args: [room.rec.byName] });
     const { id, token } = recs.begin(room, me, d?.mime);
     room.rec = { id, by: me.id, byName: me.name, start: Date.now() };
     io.to(room.code).emit('rec', recOut(room));

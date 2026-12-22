@@ -1,6 +1,7 @@
 // Запись урока прямо в браузере преподавателя.
 // Видео: то, что видно в рабочей области урока (плитки, экран, доска) — без кнопок интерфейса.
 // Звук: свой микрофон и голоса всех собеседников, смешанные в один поток.
+import { t } from './i18n.js';
 
 const W = 1280, H = 720;
 const MIMES = ['video/mp4;codecs=avc1.42E01F,opus', 'video/mp4;codecs=avc1,opus', 'video/mp4', 'video/webm;codecs=vp8,opus', 'video/webm'];
@@ -153,7 +154,7 @@ export class LessonRecorder {
         roundRect(g, x + 2, y + 2, w - 4, h - 4, rad);
         g.stroke();
       }
-      const name = tile.querySelector('.tile-name')?.textContent.replace(/\s*\(вы\)/, '').trim();
+      const name = tile.querySelector('.tile-name')?.textContent.replace(t('(вы)'), '').trim();
       if (name) {
         const fs = Math.max(11, Math.min(15, h / 14));
         g.font = `600 ${fs}px Commissioner, "Segoe UI", system-ui, sans-serif`;

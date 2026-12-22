@@ -1,6 +1,7 @@
 // Лекционный зал — главный образ «Аудитории». Два вида:
 //   seatPlan()  — план зала сверху: кто где сидит, кто поднял руку (урок, лобби, кабинет, страница класса);
 //   mountHall() — взгляд из последнего ряда на экран (главная, вход, страница класса).
+import { t } from './i18n.js';
 import { esc } from './util.js';
 
 // ================= План зала =================
@@ -28,7 +29,7 @@ export const SEAT_PATH = 'M-12 9V-1C-12-9-7-12 0-12S12-9 12-1V9a3 3 0 0 1-3 3H-9
  * @param {{label?:string,title?:string,color?:string,hand?:boolean,me?:boolean,host?:boolean}[]} people
  * @param {{ count?: number, label?: string, color?: string }} opts  count — если известно только число людей
  */
-export function seatPlan(people = [], { count = 0, label = 'План зала', color = 'var(--tangerine)' } = {}) {
+export function seatPlan(people = [], { count = 0, label = t('План зала'), color = 'var(--tangerine)' } = {}) {
   const list = people.length ? people : Array.from({ length: count }, () => ({ color }));
   // 15 мест и кафедра — ровно предел урока; если преподавателя нет, шестнадцатый встаёт к кафедре
   const host = list.find((p) => p.host) || list[PLAN.seats];

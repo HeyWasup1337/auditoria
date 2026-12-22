@@ -1,3 +1,4 @@
+import { t } from './i18n.js';
 import { logo } from './icons.js';
 import { $, $$ } from './util.js';
 import { mountHall } from './hall.js';
@@ -19,8 +20,8 @@ function setMode(m) {
     if (b.dataset.tab === m) b.parentElement.dataset.active = i;
   });
   $$('.reg-only').forEach((el) => el.classList.toggle('hidden', m !== 'register'));
-  $('#auth-btn').textContent = m === 'register' ? 'Создать аккаунт' : 'Войти';
-  $('#auth-title').textContent = m === 'register' ? 'Регистрация преподавателя' : 'Вход для преподавателей';
+  $('#auth-btn').textContent = m === 'register' ? t('Создать аккаунт') : t('Войти в кабинет');
+  $('#auth-title').textContent = m === 'register' ? t('Регистрация преподавателя') : t('Вход для преподавателей');
   $('[name=password]').autocomplete = m === 'register' ? 'new-password' : 'current-password';
   $('#auth-error').classList.add('hidden');
   (m === 'register' ? $('[name=name]') : $('[name=email]')).focus();
@@ -43,11 +44,11 @@ $('#auth-form').addEventListener('submit', async (e) => {
       body: JSON.stringify(body),
     });
     const data = await res.json().catch(() => ({}));
-    if (!res.ok) throw new Error(data.error || 'Что-то пошло не так');
+    if (!res.ok) throw new Error(t(data.error || 'Что-то пошло не так'));
     localStorage.setItem('name', data.user.name);
     location.replace(target);
   } catch (ex) {
-    err.textContent = ex.message === 'Failed to fetch' ? 'Сервер недоступен' : ex.message;
+    err.textContent = ex.message === 'Failed to fetch' ? t('Сервер недоступен') : ex.message;
     err.classList.remove('hidden');
     btn.disabled = false;
   }

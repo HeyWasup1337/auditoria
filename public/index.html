@@ -6,14 +6,17 @@
   <title>Аудитория — бесплатная платформа для онлайн-уроков в школе и вузе</title>
   <meta name="description" content="Бесплатные онлайн-уроки в браузере без установки: видеосвязь, доска, опросы, группы, журнал посещаемости и запись уроков. Для школ и вузов.">
   <meta name="robots" content="index, follow, max-image-preview:large">
-  <link rel="canonical" href="%SITE%/">
+  <link rel="canonical" href="%SITE%/?lang=%LANG%">
+  <link rel="alternate" hreflang="en" href="%SITE%/?lang=en">
+  <link rel="alternate" hreflang="ru" href="%SITE%/?lang=ru">
+  <link rel="alternate" hreflang="x-default" href="%SITE%/">
   <meta name="theme-color" content="#34143f">
   <meta property="og:type" content="website">
   <meta property="og:locale" content="ru_RU">
   <meta property="og:site_name" content="Аудитория">
   <meta property="og:title" content="Аудитория — онлайн-уроки для школ и вузов">
   <meta property="og:description" content="Видеоуроки в браузере без установки: доска, опросы, группы, журнал и запись уроков.">
-  <meta property="og:url" content="%SITE%/">
+  <meta property="og:url" content="%SITE%/?lang=%LANG%">
   <meta property="og:image" content="%SITE%/og.png">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
@@ -54,6 +57,7 @@
         <a href="#board">Доска</a>
         <a href="#how">Как начать</a>
       </nav>
+      <a class="lang-switch" data-lang-switch href="?lang=en">English</a>
       <a class="btn btn-hall btn-sm header-cta" id="account-link" href="/login">Вход для учителей</a>
     </header>
 
